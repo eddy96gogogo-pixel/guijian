@@ -2,6 +2,7 @@ export interface WebRtcVoiceHandlers {
   onPartial: (text: string) => void;
   onFinal: (text: string) => void;
   onSpeechStart?: () => void;
+  onSpeechBargeIn?: () => void;
   onError?: (message: string) => void;
   onAnswer?: () => void;
 }
@@ -89,6 +90,8 @@ export class WebRtcVoiceSession {
         }
       } else if (msg.type === "vad.speech_start") {
         this.handlers.onSpeechStart?.();
+      } else if (msg.type === "vad.barge_in") {
+        this.handlers.onSpeechBargeIn?.();
       } else if (msg.type === "asr.partial") {
         this.handlers.onPartial(msg.text ?? "");
       } else if (msg.type === "asr.final") {

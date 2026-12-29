@@ -220,9 +220,11 @@ export default function ChatPage() {
     if (useWebrtc) {
       const session = new WebRtcVoiceSession({
         onSpeechStart: () => {
-          handleBargeIn();
           setPartialText("");
           setVoiceState("hearing");
+        },
+        onSpeechBargeIn: () => {
+          handleBargeIn();
         },
         onPartial: (text) => setPartialText(text),
         onFinal: (text) => {
@@ -263,10 +265,12 @@ export default function ChatPage() {
 
     vad.start({
       onSpeechStart: () => {
-        handleBargeIn();
         setPartialText("");
         setVoiceState("hearing");
         asrClientRef.current?.utteranceStart();
+      },
+      onSpeechBargeIn: () => {
+        handleBargeIn();
       },
       onAudioFrame: (frame) => {
         if (voiceStateRef.current !== "thinking") {

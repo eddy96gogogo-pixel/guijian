@@ -186,6 +186,8 @@ async def webrtc_voice(websocket: WebSocket):
                         except Exception as exc:  # noqa: BLE001
                             await send({"type": "error", "message": str(exc)})
                             provider = None
+                    elif kind == "speech_barge_in":
+                        await send({"type": "vad.barge_in"})
                     elif kind == "utterance_end":
                         if provider is None:
                             continue

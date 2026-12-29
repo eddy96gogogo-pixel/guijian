@@ -6,9 +6,13 @@ const NOISE_FACTOR = 3;
 const SILENCE_MS = 700;
 const MIN_SPEECH_MS = 250;
 const MAX_UTTERANCE_MS = 20000;
+/** 近场判定：打断时的语音电平需达到本人历史语音电平的这个比例（远处说话通常只有 10%~30%） */
+const NEAR_FIELD_FACTOR = 0.4;
 
 export interface VadHandlers {
   onSpeechStart?: () => void;
+  /** 本次说话被判定为“近场人声”（电平达到本人历史语音电平的 NEAR_FIELD_FACTOR 以上）——用于打断判断 */
+  onSpeechBargeIn?: () => void;
   /** 说话期间的 16k 单声道 float 帧（供流式 ASR 使用） */
   onAudioFrame?: (samples: Float32Array) => void;
   /** 说话结束（静音超时或达到最长时长），附带整段 WAV（用于非流式兜底） */
@@ -61,15 +65,27 @@ export function startVad(handlers: VadHandlers): VadSession {
   let lastVoiceAt = 0;
   let chunks: Float32Array[] = [];
   let noiseFloor = 0.005;
+  // —— 近场相对音量（方案 1）——
+  let userLevel = 0;        // 本人历史语音电平（EMA，0 表示尚未学到）
+  let speechRmsSum = 0;     // 当前这句话的有声帧 RMS 求和
+  let speechFrames = 0;
+  let bargeFired = false;   // 本轮说话是否已经触发过 onSpeechBargeIn
 
   const reset = () => {
     speech = false;
     chunks = [];
     speechStartedAt = 0;
     lastVoiceAt = 0;
+    speechRmsSum = 0;
+    speechFrames = 0;
+    bargeFired = false;
   };
 
   const emit = () => {
+    if (speechFrames > 0) {
+      const avg = speechRmsSum / speechFrames;
+      userLevel = userLevel === 0 ? avg : userLevel * 0.8 + avg * 0.2;
+    }
     const total = chunks.reduce((n, c) => n + c.length, 0);
     if (total > 0) {
       const merged = new Float32Array(total);
@@ -140,9 +156,22 @@ export function startVad(handlers: VadHandlers): VadSession {
             speech = true;
             speechStartedAt = now;
             chunks = [];
+            speechRmsSum = 0;
+            speechFrames = 0;
+            bargeFired = false;
             handlers.onSpeechStart?.();
           }
           lastVoiceAt = now;
+          speechRmsSum += rms;
+          speechFrames += 1;
+          // 近场相对音量：说话电平达到本人历史语音电平的 NEAR_FIELD_FACTOR 以上才算“可打断”
+          if (!bargeFired && userLevel > 0) {
+            const avg = speechRmsSum / speechFrames;
+            if (avg >= userLevel * NEAR_FIELD_FACTOR) {
+              bargeFired = true;
+              handlers.onSpeechBargeIn?.();
+            }
+          }
         }
         if (speech) {
           chunks.push(out);
