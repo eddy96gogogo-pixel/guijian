@@ -6,6 +6,7 @@ export class TtsQueue {
   private endedAt = 0;
   private sources: AudioBufferSourceNode[] = [];
   private controllers = new Set<AbortController>();
+  private pending = 0;
 
   private ensureCtx(): AudioContext {
     if (!this.ctx) {
@@ -20,7 +21,7 @@ export class TtsQueue {
   }
 
   get playing(): boolean {
-    return this.ctx !== null && this.ctx.currentTime < this.endedAt;
+    return this.ctx !== null && (this.ctx.currentTime < this.endedAt || this.pending > 0);
   }
 
   async enqueue(text: string): Promise<void> {
@@ -29,6 +30,7 @@ export class TtsQueue {
     const ctx = this.ensureCtx();
     const ctrl = new AbortController();
     this.controllers.add(ctrl);
+    this.pending += 1;
     try {
       const res = await fetch("/api/tts/stream", {
         method: "POST",
@@ -78,6 +80,7 @@ export class TtsQueue {
       /* aborted or network error */
     } finally {
       this.controllers.delete(ctrl);
+      this.pending = Math.max(0, this.pending - 1);
     }
   }
 
@@ -96,5 +99,6 @@ export class TtsQueue {
     }
     this.nextTime = 0;
     this.endedAt = 0;
+    this.pending = 0;
   }
 }

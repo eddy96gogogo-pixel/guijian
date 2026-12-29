@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 const TARGET_RATE = 16000;
 const MIN_SPEECH_THRESHOLD = 0.008;
@@ -189,5 +189,7 @@ export function useVad() {
     ref.current?.stop();
     ref.current = null;
   }, []);
-  return { start, stop };
+  // 注意：必须返回稳定引用——ChatPage 用 [vad] 作为清理 effect 的依赖，
+  // 若每次渲染都返回新对象，每次状态更新都会触发 cleanup 把 VAD/WS 停掉。
+  return useMemo(() => ({ start, stop }), [start, stop]);
 }

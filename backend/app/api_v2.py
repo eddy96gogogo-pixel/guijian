@@ -258,9 +258,11 @@ def send_message(request: Request, conversation_id: int, body: MessageRequest):
 @router.post("/conversations/{conversation_id}/stream")
 def stream_message(request: Request, conversation_id: int, body: MessageRequest):
     chat_fn = _chat_fn(request)
-    conn = _conn(request)
+    db_path = request.app.state.settings.db_path
 
     def event_stream():
+        # SSE 生成器会被 Starlette 在线程池里逐次迭代，连接必须在这里创建并允许跨线程
+        conn = db.connect(db_path, check_same_thread=False)
         try:
             for piece in chat_agent.stream_answer(
                 conn, conversation_id, body.content, chat_fn, mode=body.mode

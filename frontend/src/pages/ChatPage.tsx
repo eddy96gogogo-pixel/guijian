@@ -11,10 +11,11 @@ import { TtsQueue } from "../lib/ttsQueue";
 import { useVad } from "../lib/vad";
 import { WebRtcVoiceSession } from "../lib/webrtcVoice";
 
-type VoiceState = "listening" | "transcribing" | "thinking" | "speaking";
+type VoiceState = "listening" | "hearing" | "transcribing" | "thinking" | "speaking";
 
 const VOICE_LABEL: Record<VoiceState, string> = {
   listening: "聆听中…",
+  hearing: "正在听…",
   transcribing: "识别中…",
   thinking: "思考中…",
   speaking: "回答中…",
@@ -91,9 +92,10 @@ export default function ChatPage() {
   );
 
   // ---------- 全双工实时语音对话 ----------
-  const flushTts = useCallback((force: boolean) => {
+  const flushTts = useCallback((force: boolean): number => {
     const queue = ttsQueueRef.current;
-    if (!queue) return;
+    if (!queue) return 0;
+    let count = 0;
     let buf = ttsTextRef.current;
     const boundary = /[。！？!?\n]/;
     for (;;) {
@@ -105,6 +107,7 @@ export default function ChatPage() {
       ttsTextRef.current = buf;
       if (chunk) {
         void queue.enqueue(chunk);
+        count += 1;
         setVoiceState("speaking");
       }
     }
@@ -113,9 +116,11 @@ export default function ChatPage() {
       ttsTextRef.current = "";
       if (chunk) {
         void queue.enqueue(chunk);
+        count += 1;
         setVoiceState("speaking");
       }
     }
+    return count;
   }, []);
 
   const ttsTextRef = useRef("");
@@ -159,10 +164,11 @@ export default function ChatPage() {
           flushTts(false);
         },
         () => {
-          flushTts(true);
+          const chunks = flushTts(true);
           streamingRef.current = false;
           setStreaming(false);
-          setVoiceState("listening");
+          // 有朗读分片时保持「回答中…」直到 TTS 播完（由轮询 effect 切回聆听）；无内容则直接回到聆听
+          if (chunks === 0) setVoiceState("listening");
           qc.invalidateQueries({ queryKey: ["conversations"] });
         }
       );
@@ -216,6 +222,7 @@ export default function ChatPage() {
         onSpeechStart: () => {
           handleBargeIn();
           setPartialText("");
+          setVoiceState("hearing");
         },
         onPartial: (text) => setPartialText(text),
         onFinal: (text) => {
@@ -258,6 +265,7 @@ export default function ChatPage() {
       onSpeechStart: () => {
         handleBargeIn();
         setPartialText("");
+        setVoiceState("hearing");
         asrClientRef.current?.utteranceStart();
       },
       onAudioFrame: (frame) => {
@@ -278,6 +286,7 @@ export default function ChatPage() {
       },
       onSpeechCancel: () => {
         setPartialText("");
+        setVoiceState("listening");
         asrClientRef.current?.utteranceStart();
       },
       onLevel: (rms) => {
