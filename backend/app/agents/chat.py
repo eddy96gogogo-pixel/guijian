@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import TypedDict
 
 from . import tools
-from .runtime import ChatFn, parse_json_object
+from .runtime import ChatFn, call_chat, parse_json_object
 
 MAX_TOOL_ROUNDS = 4
 
@@ -91,9 +91,49 @@ def append_message(
     return int(cur.lastrowid)
 
 
+def _normalize_history(msgs: list[dict]) -> list[dict]:
+    """合并相邻同角色消息，并剔除旧版本遗留的「无法解析」占位回复。
+
+    避免历史里出现连续 user 消息（会诱导模型不按 JSON 协议回答）。
+    """
+    out: list[dict] = []
+    for m in msgs:
+        role = str(m.get("role") or "user")
+        content = str(m.get("content") or "").strip()
+        if role == "assistant" and content.startswith("（模型输出无法解析"):
+            continue
+        if out and out[-1]["role"] == role:
+            out[-1] = {"role": role, "content": out[-1]["content"] + "\n" + content}
+        else:
+            out.append({"role": role, "content": content})
+    return out
+
+
 def _history(conn: sqlite3.Connection, conversation_id: int, limit: int = 12) -> list[dict]:
     msgs = list_messages(conn, conversation_id)[-limit:]
-    return [{"role": m["role"], "content": m["content"]} for m in msgs]
+    raw = [{"role": m["role"], "content": m["content"]} for m in msgs]
+    return _normalize_history(raw)
+
+
+def parse_json_lenient(text: str) -> dict | None:
+    """先严格解析；失败时在文本里寻找可解析的 JSON 对象（容忍模型先输出散文再给 JSON）。"""
+    if not isinstance(text, str):
+        return None
+    try:
+        return parse_json_object(text)
+    except Exception:  # noqa: BLE001
+        pass
+    decoder = json.JSONDecoder()
+    idx = text.find("{")
+    while idx != -1:
+        try:
+            obj, _end = decoder.raw_decode(text[idx:])
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        idx = text.find("{", idx + 1)
+    return None
 
 
 def answer_in_conversation(
@@ -119,16 +159,23 @@ def answer_in_conversation(
     answer = ""
     messages = [{"role": "system", "content": CHAT_SYSTEM + "\n" + NOTES_HINT}] + history
     for _ in range(MAX_TOOL_ROUNDS):
-        try:
-            decision = parse_json_object(chat_fn(messages))
-        except Exception as exc:  # noqa: BLE001
-            return {"answer": f"（模型输出无法解析：{exc}）", "citations": [], "tool_trace": trace}
-        if decision.get("action") == "answer":
+        raw = call_chat(chat_fn, messages, json_mode=True)
+        decision = parse_json_lenient(raw)
+        if decision is None:
+            # 模型没有按 JSON 协议回答：降级为把原文当作普通回答
+            answer = (raw or "").strip()
+            citations = []
+            break
+        action = decision.get("action")
+        if action == "answer":
             answer = str(decision.get("answer") or "")
             citations = list(decision.get("citations") or [])
             break
-        if decision.get("action") != "tool":
-            return {"answer": "（模型返回了未知动作）", "citations": [], "tool_trace": trace}
+        if action != "tool":
+            # 未知动作：同样降级为原文回答
+            answer = (raw or "").strip()
+            citations = []
+            break
         name = str(decision.get("tool") or "")
         args = decision.get("args") or {}
         try:

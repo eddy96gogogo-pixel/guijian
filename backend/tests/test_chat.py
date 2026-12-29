@@ -76,8 +76,67 @@ def test_stream_answer_yields_full_text(tmp_path):
     assert text == "你好世界"
 
 
-def test_notes_mode_bad_json_is_safe(tmp_path):
+def test_notes_mode_bad_json_falls_back_to_raw_answer(tmp_path):
     conn = _conn(tmp_path)
     cid = chat.create_conversation(conn)
-    res = chat.answer_in_conversation(conn, cid, "q", lambda msgs: "oops", mode="notes")
-    assert "解析" in res["answer"]
+    res = chat.answer_in_conversation(conn, cid, "q", lambda msgs: "C++ 是一种编程语言", mode="notes")
+    assert res["answer"] == "C++ 是一种编程语言"
+    # 失败也要落库 assistant 消息（避免历史出现连续 user 消息）
+    msgs = chat.list_messages(conn, cid)
+    assert [m["role"] for m in msgs] == ["user", "assistant"]
+    assert msgs[-1]["content"] == "C++ 是一种编程语言"
+
+
+def test_notes_mode_extracts_json_after_prose(tmp_path):
+    conn = _conn(tmp_path)
+    cid = chat.create_conversation(conn)
+    raw = 'C++ 是一种语言。\n\n{"action": "answer", "answer": "C++ 是通用编程语言", "citations": []}'
+    res = chat.answer_in_conversation(conn, cid, "C++?", lambda msgs: raw, mode="notes")
+    assert res["answer"] == "C++ 是通用编程语言"
+    assert chat.list_messages(conn, cid)[-1]["content"] == "C++ 是通用编程语言"
+
+
+def test_notes_mode_requests_json_mode(tmp_path):
+    conn = _conn(tmp_path)
+    cid = chat.create_conversation(conn)
+    seen = []
+
+    def fake(msgs, *, json_mode=False):
+        seen.append(json_mode)
+        return json.dumps({"action": "answer", "answer": "ok", "citations": []})
+
+    chat.answer_in_conversation(conn, cid, "q", fake, mode="notes")
+    assert seen == [True]
+
+
+def test_history_normalizes_consecutive_user_messages(tmp_path):
+    conn = _conn(tmp_path)
+    cid = chat.create_conversation(conn)
+    chat.append_message(conn, cid, "user", "第一句")
+    chat.append_message(conn, cid, "user", "第二句")
+    chat.append_message(conn, cid, "assistant", "（模型输出无法解析：x）")
+    chat.append_message(conn, cid, "assistant", "正常回答")
+
+    hist = chat._history(conn, cid)
+
+    assert [m["role"] for m in hist] == ["user", "assistant"]
+    assert hist[0]["content"] == "第一句\n第二句"
+    assert hist[1]["content"] == "正常回答"
+
+
+def test_json_mode_falls_back_when_provider_rejects(tmp_path):
+    from app.capabilities import ModelError
+
+    conn = _conn(tmp_path)
+    cid = chat.create_conversation(conn)
+    calls = []
+
+    def fake(msgs, *, json_mode=False):
+        calls.append(json_mode)
+        if json_mode:
+            raise ModelError("HTTP 400: response_format not supported")
+        return '{"action": "answer", "answer": "plain ok", "citations": []}'
+
+    res = chat.answer_in_conversation(conn, cid, "q", fake, mode="notes")
+    assert res["answer"] == "plain ok"
+    assert calls == [True, False]

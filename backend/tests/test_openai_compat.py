@@ -216,3 +216,13 @@ def test_stream_speech_http_error_raises():
 
     with pytest.raises(ModelUnavailableError):
         list(make_adapter(handler, capability=Capability.TTS).stream_speech("x"))
+
+
+def test_chat_json_mode_sets_response_format():
+    def handler(request):
+        body = json.loads(request.content)
+        assert body["response_format"] == {"type": "json_object"}
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"ok": true}'}}]})
+
+    res = make_adapter(handler).chat([{"role": "user", "content": "x"}], json_mode=True)
+    assert res.text == '{"ok": true}'

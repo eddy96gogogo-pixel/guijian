@@ -78,6 +78,7 @@ class OpenAICompatAdapter:
         messages: list[dict[str, Any]],
         *,
         json_schema: type[BaseModel] | None = None,
+        json_mode: bool = False,
         tools: list[dict[str, Any]] | None = None,
         temperature: float = 0.2,
     ) -> ChatResult:
@@ -86,7 +87,7 @@ class OpenAICompatAdapter:
             "messages": messages,
             "temperature": temperature,
         }
-        if json_schema is not None:
+        if json_schema is not None or json_mode:
             payload["response_format"] = {"type": "json_object"}
         if tools:
             payload["tools"] = tools

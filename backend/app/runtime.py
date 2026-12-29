@@ -15,7 +15,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
 
 @dataclass
 class Runtime:
-    chat_fn: Callable[[list[dict]], str] | None = None
+    chat_fn: Callable[..., str] | None = None
     asr_fn: Callable[[bytes, str], ASRResult] | None = None
     tts_fn: Callable[[str, str | None], TTSResult] | None = None
     embed_fn: Callable[[str], list[float]] | None = None
@@ -58,6 +58,15 @@ def _hot_words_prompt(db_path: Path) -> str | None:
         return None
 
 
+def _make_chat_fn(adapter: OpenAICompatAdapter):
+    """组装 chat_fn(messages, json_mode=False) -> str。"""
+
+    def chat_fn(messages: list[dict], *, json_mode: bool = False) -> str:
+        return adapter.chat(messages, json_mode=json_mode).text
+
+    return chat_fn
+
+
 def build_runtime(
     conn: sqlite3.Connection,
     *,
@@ -88,7 +97,7 @@ def build_runtime(
                 runtime.blocking_reason = "本月云预算已用尽"
             else:
                 adapter = OpenAICompatAdapter(llm_cfg)
-                runtime.chat_fn = lambda messages, a=adapter: a.chat(messages).text
+                runtime.chat_fn = _make_chat_fn(adapter)
         else:
             from .local_engine import LlamaServer
 
@@ -105,7 +114,7 @@ def build_runtime(
                         model="qwen3-4b-instruct-q4",
                     )
                     adapter = OpenAICompatAdapter(cfg)
-                    runtime.chat_fn = lambda messages, a=adapter: a.chat(messages).text
+                    runtime.chat_fn = _make_chat_fn(adapter)
                 except Exception as exc:  # noqa: BLE001
                     runtime.blocking_reason = f"llama-server 启动失败：{exc}"
             else:

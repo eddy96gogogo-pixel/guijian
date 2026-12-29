@@ -5,7 +5,25 @@ from typing import Any, Callable
 
 from ..capabilities import ModelConfig, ModelError
 
-ChatFn = Callable[[list[dict]], str]
+ChatFn = Callable[..., str]
+
+
+def call_chat(chat_fn: ChatFn, messages: list[dict], *, json_mode: bool = False) -> str:
+    """调用 chat_fn；json_mode=True 时请求模型按 JSON 对象输出。
+
+    兼容只接受单参数的 chat_fn（旧实现 / 测试里的假函数）：收到 TypeError 时退回普通调用。
+    """
+    if not json_mode:
+        return chat_fn(messages)
+    try:
+        return chat_fn(messages, json_mode=True)
+    except TypeError as exc:
+        if "json_mode" in str(exc):
+            return chat_fn(messages)
+        raise
+    except ModelError:
+        # 某些 OpenAI 兼容服务不支持 response_format=json_object → 退回普通调用（靠提示词约束）
+        return chat_fn(messages)
 
 
 def build_chat_fn(config: ModelConfig) -> ChatFn:

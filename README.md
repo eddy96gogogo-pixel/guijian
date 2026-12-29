@@ -334,8 +334,8 @@ curl -X POST http://127.0.0.1:8787/api/organize/fast \
 ## 🧪 测试
 
 ```bash
-cd backend && uv run pytest -q        # 239 passed
-cd frontend && pnpm test              # 6 passed（8 个测试文件）
+cd backend && uv run pytest -q        # 246 passed
+cd frontend && pnpm test              # 8 passed（6 个测试文件）
 cd frontend && pnpm build             # 构建通过
 ```
 
