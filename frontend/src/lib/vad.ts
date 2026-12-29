@@ -9,7 +9,12 @@ const MAX_UTTERANCE_MS = 20000;
 
 export interface VadHandlers {
   onSpeechStart?: () => void;
+  /** 说话期间的 16k 单声道 float 帧（供流式 ASR 使用） */
+  onAudioFrame?: (samples: Float32Array) => void;
+  /** 说话结束（静音超时或达到最长时长），附带整段 WAV（用于非流式兜底） */
   onUtterance: (wav: Blob) => void;
+  /** 太短被丢弃（reset） */
+  onSpeechCancel?: () => void;
   onLevel?: (rms: number) => void;
   onError?: (err: unknown) => void;
 }
@@ -141,9 +146,13 @@ export function startVad(handlers: VadHandlers): VadSession {
         }
         if (speech) {
           chunks.push(out);
+          handlers.onAudioFrame?.(out);
           if (!isSpeech && now - lastVoiceAt > SILENCE_MS) {
             if (now - speechStartedAt >= MIN_SPEECH_MS) emit();
-            else reset();
+            else {
+              reset();
+              handlers.onSpeechCancel?.();
+            }
           } else if (now - speechStartedAt > MAX_UTTERANCE_MS) {
             emit();
           }

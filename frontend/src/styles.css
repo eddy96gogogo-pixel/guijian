@@ -203,3 +203,5 @@ select.mini-search { padding: 5px 8px; }
   .notes-layout, .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .index-rows { max-height: 300px; }
 }
+
+.partial-transcript { align-self: flex-end; max-width: 80%; padding: 8px 13px; border-radius: 16px 16px 4px 16px; background: #e0e7ff; color: #3730a3; border: 1px dashed #a5b4fc; font-size: 13.5px; line-height: 1.55; }

@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import asyncio
+import json
 from pathlib import Path
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from . import audio_store, db, hot_words, model_store, tts, voice_notes
 from .capabilities import Capability, ProviderKind
 from .openai_compat import OpenAICompatAdapter
+from .realtime.providers import BatchWhisperProvider, build_provider
 
 router = APIRouter(prefix="/api")
 
@@ -95,6 +98,125 @@ async def transcribe_only(request: Request, file: UploadFile = File(...)):
             {"start": s.start, "end": s.end, "text": s.text} for s in result.segments
         ],
     }
+
+
+@router.websocket("/asr/stream")
+async def asr_stream(websocket: WebSocket):
+    """流式 ASR（WebSocket，方案 A）：边说话边返回 partial，说完返回 final。
+
+    客户端 → 服务端：
+      文本帧 {"type": "utterance_start"}  开始一段话
+      二进制帧                              16kHz 单声道 int16 PCM
+      文本帧 {"type": "utterance_end"}    结束一段话，返回 final
+    服务端 → 客户端：
+      {"type": "partial", "text": "..."}
+      {"type": "final", "text": "...", "segments": [{"start": 0.0, "end": 1.2, "text": "..."}]}
+      {"type": "error", "message": "..."}
+
+    实际转写由 realtime/provider 决定：batch（整句兜底）/ self_hosted（自部署流式）/ cloud（云实时）。
+    """
+    await websocket.accept()
+    if build_provider(websocket.app.state) is None:
+        await websocket.send_json({"type": "error", "message": "asr not configured"})
+        await websocket.close()
+        return
+    send_lock = asyncio.Lock()
+
+    async def send(payload: dict) -> None:
+        async with send_lock:
+            try:
+                await websocket.send_json(payload)
+            except Exception:  # noqa: BLE001
+                pass
+
+    async def send_partial(text: str) -> None:
+        await send({"type": "partial", "text": text})
+
+    state: dict[str, object] = {"provider": None}
+
+    async def make_provider():
+        provider = build_provider(websocket.app.state, on_partial=send_partial)
+        if provider is None:
+            raise RuntimeError("asr not configured")
+        try:
+            await provider.start()
+            return provider
+        except Exception:  # noqa: BLE001
+            asr_fn = getattr(websocket.app.state, "asr_fn", None)
+            if asr_fn is not None and provider.name != "batch":
+                fb = BatchWhisperProvider(asr_fn, on_partial=send_partial)
+                await fb.start()
+                return fb
+            raise
+
+    async def cancel_current() -> None:
+        provider = state.get("provider")
+        state["provider"] = None
+        if provider is not None:
+            try:
+                await provider.cancel()
+            except Exception:  # noqa: BLE001
+                pass
+
+    try:
+        while True:
+            message = await websocket.receive()
+            if message.get("type") == "websocket.disconnect":
+                break
+            chunk = message.get("bytes")
+            text = message.get("text")
+            if chunk:
+                provider = state.get("provider")
+                if provider is None:
+                    try:
+                        provider = await make_provider()
+                        state["provider"] = provider
+                    except Exception as exc:  # noqa: BLE001
+                        await send({"type": "error", "message": str(exc)})
+                        continue
+                try:
+                    await provider.feed(chunk)
+                except Exception as exc:  # noqa: BLE001
+                    await send({"type": "error", "message": str(exc)})
+                continue
+            if not text:
+                continue
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                continue
+            kind = data.get("type")
+            if kind == "utterance_start":
+                await cancel_current()
+                try:
+                    state["provider"] = await make_provider()
+                except Exception as exc:  # noqa: BLE001
+                    await send({"type": "error", "message": str(exc)})
+            elif kind == "utterance_end":
+                provider = state.get("provider")
+                state["provider"] = None
+                if provider is None:
+                    await send({"type": "final", "text": "", "segments": []})
+                    continue
+                try:
+                    result = await provider.finish()
+                except Exception as exc:  # noqa: BLE001
+                    await send({"type": "error", "message": str(exc)})
+                    continue
+                await send(
+                    {
+                        "type": "final",
+                        "text": (result.text or "").strip(),
+                        "segments": [
+                            {"start": s.start, "end": s.end, "text": s.text}
+                            for s in result.segments
+                        ],
+                    }
+                )
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await cancel_current()
 
 
 @router.get("/notes/{note_id}/transcript")

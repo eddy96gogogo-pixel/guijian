@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import struct
 import subprocess
 from pathlib import Path
 
@@ -87,3 +88,18 @@ def wav_duration_seconds(path: Path) -> float:
         return wav_duration_bytes(path.read_bytes())
     except OSError:
         return 0.0
+
+
+def wav_from_pcm16(pcm: bytes, sample_rate: int = 16000) -> bytes:
+    """把 16-bit 单声道 PCM 字节流包成 WAV（44 字节头 + 数据）。"""
+    data_size = len(pcm)
+    header = (
+        b"RIFF"
+        + struct.pack("<I", 36 + data_size)
+        + b"WAVE"
+        + b"fmt "
+        + struct.pack("<IHHIIHH", 16, 1, 1, sample_rate, sample_rate * 2, 2, 16)
+        + b"data"
+        + struct.pack("<I", data_size)
+    )
+    return header + pcm

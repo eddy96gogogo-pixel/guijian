@@ -240,3 +240,22 @@ export const updateTranscript = (noteId: number, texts: string[]) =>
   request<{ note_id: number; segments: TranscriptSegment[] }>(`/api/notes/${noteId}/transcript`, {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texts }),
   });
+
+export interface RealtimeSettings {
+  provider: "batch" | "self_hosted" | "cloud";
+  transport: "ws" | "webrtc";
+  cloud_endpoint: string;
+  cloud_model: string;
+  has_cloud_api_key: boolean;
+  self_hosted_endpoint: string;
+  asr_ready: boolean;
+  webrtc_available: boolean;
+}
+export const fetchRealtimeSettings = () => request<RealtimeSettings>("/api/realtime/settings");
+export const putRealtimeSettings = (body: Partial<{
+  provider: string; transport: string; cloud_endpoint: string; cloud_model: string;
+  cloud_api_key: string; self_hosted_endpoint: string;
+}>) =>
+  request<RealtimeSettings>("/api/realtime/settings", {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });

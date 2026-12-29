@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addHotWord, addSource, backupNow, exportNotes, fetchHardware, fetchHotWords, fetchLocalModels,
-  fetchModelSettings, fetchSchedule, fetchSources, fetchVoiceRealtimeStatus, probeModel,
-  putModelConfig, putRoute, putRuntimeSettings, putSchedule, removeHotWord, syncSource,
+  fetchModelSettings, fetchRealtimeSettings, fetchSchedule, fetchSources, fetchVoiceRealtimeStatus,
+  probeModel, putModelConfig, putRealtimeSettings, putRoute, putRuntimeSettings, putSchedule,
+  removeHotWord, syncSource,
 } from "../api";
 
 const CAP_LABEL: Record<string, string> = {
@@ -97,6 +98,14 @@ export default function SettingsPage() {
   const realtime = useQuery({ queryKey: ["voice-realtime"], queryFn: fetchVoiceRealtimeStatus });
   const localModels = useQuery({ queryKey: ["local-models"], queryFn: fetchLocalModels });
   const schedule = useQuery({ queryKey: ["schedule"], queryFn: fetchSchedule });
+  const rtSettings = useQuery({ queryKey: ["realtime-settings"], queryFn: fetchRealtimeSettings });
+  const [rtProvider, setRtProvider] = useState("batch");
+  const [rtTransport, setRtTransport] = useState("ws");
+  const [rtSelfHosted, setRtSelfHosted] = useState("");
+  const [rtCloudEndpoint, setRtCloudEndpoint] = useState("");
+  const [rtCloudModel, setRtCloudModel] = useState("");
+  const [rtCloudKey, setRtCloudKey] = useState("");
+  const [rtSaved, setRtSaved] = useState<string | null>(null);
   const [path, setPath] = useState("");
   const [word, setWord] = useState("");
   const [budget, setBudget] = useState("");
@@ -106,6 +115,33 @@ export default function SettingsPage() {
   useEffect(() => {
     if (models.data?.monthly_budget != null) setBudget(String(models.data.monthly_budget));
   }, [models.data?.monthly_budget]);
+
+  useEffect(() => {
+    if (!rtSettings.data) return;
+    setRtProvider(rtSettings.data.provider);
+    setRtTransport(rtSettings.data.transport);
+    setRtSelfHosted(rtSettings.data.self_hosted_endpoint ?? "");
+    setRtCloudEndpoint(rtSettings.data.cloud_endpoint ?? "");
+    setRtCloudModel(rtSettings.data.cloud_model ?? "");
+  }, [rtSettings.data]);
+
+  const saveRealtime = useMutation({
+    mutationFn: () =>
+      putRealtimeSettings({
+        provider: rtProvider,
+        transport: rtTransport,
+        self_hosted_endpoint: rtSelfHosted,
+        cloud_endpoint: rtCloudEndpoint,
+        cloud_model: rtCloudModel,
+        ...(rtCloudKey ? { cloud_api_key: rtCloudKey } : {}),
+      }),
+    onSuccess: () => {
+      setRtCloudKey("");
+      setRtSaved("已保存");
+      qc.invalidateQueries({ queryKey: ["realtime-settings"] });
+    },
+    onError: (e) => setRtSaved("保存失败：" + String(e)),
+  });
 
   const add = useMutation({
     mutationFn: (p: string) => addSource(p),
@@ -338,6 +374,62 @@ export default function SettingsPage() {
               ))}
               {(hotWords.data ?? []).length === 0 && <span className="muted">暂无热词。</span>}
             </div>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head"><h2>实时语音链路</h2></div>
+          <div className="panel-body">
+            <ul className="kv">
+              <li>
+                <span className="k">传输方式</span>
+                <span className="row">
+                  <select className="mini-search" style={{ width: 170 }} value={rtTransport} onChange={(e) => setRtTransport(e.target.value)}>
+                    <option value="ws">WebSocket（默认）</option>
+                    <option value="webrtc" disabled={rtSettings.data?.webrtc_available === false}>WebRTC（低延迟、抗弱网）</option>
+                  </select>
+                </span>
+              </li>
+              <li>
+                <span className="k">流式 ASR 来源</span>
+                <span className="row">
+                  <select className="mini-search" style={{ width: 190 }} value={rtProvider} onChange={(e) => setRtProvider(e.target.value)}>
+                    <option value="batch">整句转写（兜底）</option>
+                    <option value="self_hosted">自部署流式 ASR</option>
+                    <option value="cloud">云实时 ASR</option>
+                  </select>
+                </span>
+              </li>
+              {rtProvider === "self_hosted" && (
+                <li>
+                  <span className="k">流式 ASR 网关地址</span>
+                  <input className="mini-search" style={{ width: 320 }} placeholder="ws://127.0.0.1:9999/asr" value={rtSelfHosted} onChange={(e) => setRtSelfHosted(e.target.value)} />
+                </li>
+              )}
+              {rtProvider === "cloud" && (
+                <>
+                  <li>
+                    <span className="k">云实时端点</span>
+                    <input className="mini-search" style={{ width: 320 }} placeholder="wss://api.openai.com/v1/realtime" value={rtCloudEndpoint} onChange={(e) => setRtCloudEndpoint(e.target.value)} />
+                  </li>
+                  <li>
+                    <span className="k">模型</span>
+                    <input className="mini-search" style={{ width: 220 }} placeholder="gpt-4o-transcribe" value={rtCloudModel} onChange={(e) => setRtCloudModel(e.target.value)} />
+                  </li>
+                  <li>
+                    <span className="k">API Key {rtSettings.data?.has_cloud_api_key ? "（已保存，留空不改）" : ""}</span>
+                    <input className="mini-search" style={{ width: 260 }} type="password" placeholder="sk-..." value={rtCloudKey} onChange={(e) => setRtCloudKey(e.target.value)} />
+                  </li>
+                </>
+              )}
+            </ul>
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn btn-primary" onClick={() => saveRealtime.mutate()} disabled={saveRealtime.isPending}>保存实时语音设置</button>
+              {rtSaved && <span className="muted">{rtSaved}</span>}
+            </div>
+            <p className="muted" style={{ marginBottom: 0, marginTop: 6, fontSize: 12 }}>
+              需要「ASR 就绪 + TTS 就绪」；云实时 ASR 还需要开启「允许外发」。WebRTC 使用浏览器原生音频处理与 UDP 传输。
+            </p>
           </div>
         </div>
 

@@ -23,3 +23,8 @@ backups/
 # 系统文件
 .DS_Store
 Thumbs.db
+# 本地/自部署相关（不进 GitHub）
+backend/deploy/
+scripts/tunnel.sh
+docs/superpowers/
+docs/local/

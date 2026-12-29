@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
-  createConversation, fetchConversations, fetchMessages, fetchRuntimeStatus, streamChat,
-  transcribeAudio, type ChatMessage,
+  createConversation, fetchConversations, fetchMessages, fetchRealtimeSettings, fetchRuntimeStatus,
+  streamChat, transcribeAudio, type ChatMessage,
 } from "../api";
+import { StreamingAsrClient } from "../lib/streamingAsr";
 import { useTtsPlayer } from "../lib/tts";
 import { TtsQueue } from "../lib/ttsQueue";
 import { useVad } from "../lib/vad";
+import { WebRtcVoiceSession } from "../lib/webrtcVoice";
 
 type VoiceState = "listening" | "transcribing" | "thinking" | "speaking";
 
@@ -33,6 +35,8 @@ export default function ChatPage() {
   const lastLevelAtRef = useRef(0);
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceState, setVoiceState] = useState<VoiceState | null>(null);
+  const [voiceTransport, setVoiceTransport] = useState<"ws" | "webrtc">("ws");
+  const [partialText, setPartialText] = useState("");
   const abortRef = useRef<(() => void) | null>(null);
   const streamTextRef = useRef("");
   const streamingRef = useRef(false);
@@ -40,6 +44,8 @@ export default function ChatPage() {
   const voiceStateRef = useRef<VoiceState | null>(null);
   const activeIdRef = useRef<number | null>(null);
   const ttsQueueRef = useRef<TtsQueue | null>(null);
+  const asrClientRef = useRef<StreamingAsrClient | null>(null);
+  const webrtcRef = useRef<WebRtcVoiceSession | null>(null);
   const tts = useTtsPlayer();
   const vad = useVad();
 
@@ -170,6 +176,7 @@ export default function ChatPage() {
       const st = voiceStateRef.current;
       if (st === "transcribing" || st === "thinking") return;
       setVoiceState("transcribing");
+      setPartialText("");
       try {
         const res = await transcribeAudio(new File([wav], "utterance.wav", { type: "audio/wav" }));
         const text = (res.text || "").trim();
@@ -198,9 +205,81 @@ export default function ChatPage() {
     setVoiceActive(true);
     voiceActiveRef.current = true;
     setVoiceState("listening");
+    setPartialText("");
+
+    // 传输选择：WebRTC（方案 B）或 WebSocket（方案 A），来自「模型与设置 → 实时语音」
+    const rt = await fetchRealtimeSettings().catch(() => null);
+    const useWebrtc = rt?.transport === "webrtc" && rt.webrtc_available !== false;
+    setVoiceTransport(useWebrtc ? "webrtc" : "ws");
+    if (useWebrtc) {
+      const session = new WebRtcVoiceSession({
+        onSpeechStart: () => {
+          handleBargeIn();
+          setPartialText("");
+        },
+        onPartial: (text) => setPartialText(text),
+        onFinal: (text) => {
+          setPartialText("");
+          if (!voiceActiveRef.current) return;
+          const finalText = (text || "").trim();
+          if (finalText) sendVoiceText(finalText);
+          else setVoiceState("listening");
+        },
+        onError: (msg) => setVoiceErr(msg),
+      });
+      webrtcRef.current = session;
+      try {
+        await session.start();
+      } catch (e) {
+        setVoiceErr("WebRTC 语音启动失败：" + String(e));
+      }
+      return;
+    }
+
+    // 流式 ASR（WebSocket 路径）：说话时实时把 PCM 发给后端，边识别边显示 partial
+    const asrClient = new StreamingAsrClient({
+      onPartial: (text) => setPartialText(text),
+      onFinal: (text) => {
+        setPartialText("");
+        if (!voiceActiveRef.current) return;
+        const finalText = (text || "").trim();
+        if (finalText) {
+          sendVoiceText(finalText);
+        } else {
+          setVoiceState("listening");
+        }
+      },
+      onError: (msg) => setVoiceErr(msg),
+    });
+    asrClient.connect();
+    asrClientRef.current = asrClient;
+
     vad.start({
-      onSpeechStart: handleBargeIn,
-      onUtterance: (wav) => void handleUtterance(wav),
+      onSpeechStart: () => {
+        handleBargeIn();
+        setPartialText("");
+        asrClientRef.current?.utteranceStart();
+      },
+      onAudioFrame: (frame) => {
+        if (voiceStateRef.current !== "thinking") {
+          asrClientRef.current?.sendPcm(frame);
+        }
+      },
+      onUtterance: (wav) => {
+        const client = asrClientRef.current;
+        if (client && client.isOpen) {
+          const st = voiceStateRef.current;
+          if (st === "transcribing" || st === "thinking") return;
+          setVoiceState("transcribing");
+          client.utteranceEnd();
+        } else {
+          void handleUtterance(wav);
+        }
+      },
+      onSpeechCancel: () => {
+        setPartialText("");
+        asrClientRef.current?.utteranceStart();
+      },
       onLevel: (rms) => {
         const now = performance.now();
         if (now - lastLevelAtRef.current > 80) {
@@ -210,10 +289,14 @@ export default function ChatPage() {
       },
       onError: (e) => setVoiceErr("麦克风不可用：" + String(e)),
     });
-  }, [qc, vad, handleBargeIn, handleUtterance]);
+  }, [qc, vad, handleBargeIn, handleUtterance, sendVoiceText]);
 
   const stopVoiceMode = useCallback(() => {
     vad.stop();
+    asrClientRef.current?.close();
+    asrClientRef.current = null;
+    webrtcRef.current?.stop();
+    webrtcRef.current = null;
     ttsQueueRef.current?.stop();
     abortRef.current?.();
     streamingRef.current = false;
@@ -222,6 +305,7 @@ export default function ChatPage() {
     voiceActiveRef.current = false;
     setVoiceState(null);
     setMicLevel(0);
+    setPartialText("");
   }, [vad]);
 
   // 播放完成后自动回到「聆听」
@@ -241,6 +325,8 @@ export default function ChatPage() {
 
   useEffect(() => () => {
     vad.stop();
+    asrClientRef.current?.close();
+    webrtcRef.current?.stop();
     ttsQueueRef.current?.stop();
     abortRef.current?.();
   }, [vad]);
@@ -321,6 +407,7 @@ export default function ChatPage() {
                   )}
                 </div>
               ))}
+              {partialText && <div className="partial-transcript">{partialText}</div>}
             </div>
             {voiceActive ? (
               <div className="voice-bar">
@@ -328,7 +415,7 @@ export default function ChatPage() {
                   <span className={"voice-dot" + (voiceState === "speaking" ? " is-speaking" : "")} />
                   <strong>{voiceState ? VOICE_LABEL[voiceState] : "聆听中…"}</strong>
                   <span className="mic-level" title="麦克风音量"><i style={{ width: `${Math.round(micLevel * 100)}%` }} /></span>
-                  <span className="muted">直接开口即可打断当前回答 · 建议戴耳机</span>
+                  <span className="muted">{voiceTransport === "webrtc" ? "WebRTC" : "WebSocket"} · 直接开口即可打断当前回答 · 建议戴耳机</span>
                 </div>
                 <button className="btn btn-primary" onClick={stopVoiceMode}>结束通话</button>
               </div>

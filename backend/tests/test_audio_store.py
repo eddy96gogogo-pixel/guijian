@@ -61,3 +61,13 @@ def test_wav_duration_with_extra_fllr_chunk(tmp_path):
     path.write_bytes(header)
 
     assert audio_store.wav_duration_seconds(path) == 1.0
+
+
+def test_wav_from_pcm16_header_and_duration(tmp_path):
+    pcm = b"\x00\x00" * 16000  # 1s @16k int16
+    wav = audio_store.wav_from_pcm16(pcm, 16000)
+    assert wav[:4] == b"RIFF" and wav[8:12] == b"WAVE"
+    assert wav[44:] == pcm
+    path = tmp_path / "x.wav"
+    path.write_bytes(wav)
+    assert audio_store.wav_duration_seconds(path) == 1.0

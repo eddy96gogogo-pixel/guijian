@@ -202,7 +202,6 @@ guijian/
 │   │   └── api_*.py                 REST / SSE 路由（notes / organize / voice / agents / v2 / settings / images / data）
 │   ├── migrations/                  SQL 迁移（001~007）
 │   ├── tests/                       pytest 测试（216 个）
-│   └── deploy/                      可选：GPU 服务器上的辅助服务（TTS 桥接、Embedding 服务）
 ├── frontend/                       React 18 + TypeScript + Vite
 │   ├── src/
 │   │   ├── pages/                   工作台 / 笔记库 / 草稿箱 / 审批 / 对话 / 简报 / 待办 / 设置 / 产品全景 / 首次向导
@@ -212,10 +211,8 @@ guijian/
 │   └── package.json
 ├── scripts/
 │   ├── dev.sh                       一键启动后端 + 前端
-│   └── tunnel.sh                    建立到远程 GPU 服务器的 SSH 端口转发（环境变量指定主机）
 ├── docs/
 │   ├── assets/                      README 横幅与界面截图
-│   └── superpowers/                 设计规格（specs）与实现计划（plans）
 ├── LICENSE                          MIT
 └── README.md
 ```
@@ -228,7 +225,7 @@ guijian/
 
 - Python 3.12（`uv` 管理）
 - Node 22 + pnpm
-- 一个 OpenAI 兼容的模型来源（见下方「模型层：三条路线」，最省事的是用远程 GPU 服务器或云 API）
+- 一个 OpenAI 兼容的模型服务或云 API（见下方「模型层：三条路线」与「推荐模型」）
 
 ### 1. 启动
 
@@ -259,26 +256,6 @@ guijian/
 「模型与设置」→「Markdown 接入（只读）」填本地 Markdown 文件夹（或 Obsidian vault）路径 → 接入；
 回到「笔记库」点「快速整理」建索引，之后打开任意笔记即可「审查」、生成草稿、在「对话」里提问。
 
-### 可选的远程 GPU 服务器
-
-模型服务也可以跑在另一台 GPU 机器上，用 SSH 隧道映射到本机：
-
-| 端口 | 服务 |
-| --- | --- |
-| 8000 | vLLM（`qwen3-4b`，OpenAI 兼容） |
-| 8001 | ASR（`whisper-large-v3-turbo`，OpenAI 兼容 `/v1/audio/transcriptions`） |
-| 8802 | TTS 桥接（OpenAI 兼容 `/v1/audio/speech` + SSE `/v1/audio/speech/stream`） |
-| 8003 | Embedding（`bge-small-zh-v1.5`，CPU，OpenAI 兼容 `/v1/embeddings`） |
-
-```bash
-export SHIYU_GPU_HOST=<你的 GPU 服务器地址>
-export SHIYU_GPU_SSH_PORT=22        # 按实际 SSH 端口设置
-export SHIYU_GPU_USER=root          # 按实际用户名设置
-./scripts/tunnel.sh
-```
-
-`backend/deploy/` 下附带两个可选的辅助服务源码（OpenAI 兼容的 Embedding 服务、TTS 桥接），供参考部署。
-
 ### 常用命令
 
 ```bash
@@ -301,7 +278,7 @@ curl -X POST http://127.0.0.1:8787/api/organize/fast \
 
 | 路线 | 面向 | 说明 |
 | --- | --- | --- |
-| **内置本地 CPU** | 无 GPU 的普通用户 | 硬件检测 + 模型推荐；`data_dir/models/` 放入 `llama-server` 与 GGUF 即可离线使用 |
+| **内置本地 CPU** | 无 GPU 的普通用户 | 自动检测硬件并推荐达标的 CPU 模型（ONNX / ggml 运行时） |
 | **自部署（OpenAI 兼容）** | 有自有算力 / 内网 | vLLM、Ollama、LM Studio、llama.cpp server 等，填 base_url 即可；本机回环地址免外发开关 |
 | **云厂商 API** | 想用更强模型 | BYOK，支持月度预算，超预算自动回退本地 |
 
@@ -311,6 +288,37 @@ curl -X POST http://127.0.0.1:8787/api/organize/fast \
 - **隐私**：默认全本地；「允许向外部模型服务发送笔记内容」开关默认关闭
 
 ---
+
+## 🎙️ 语音链路：传输 × ASR 来源
+
+全双工语音支持两种传输方式与三种 ASR 来源，在「模型与设置 → 实时语音链路」里切换：
+
+| 维度 | 可选值 | 说明 |
+| --- | --- | --- |
+| 传输方式 | **WebSocket**（默认） | 自定义事件协议（`utterance_start` / PCM / `utterance_end`），浏览器端 VAD 切句 |
+| 传输方式 | **WebRTC**（aiortc） | 浏览器原生 AEC/降噪 + UDP 媒体传输；服务端做 VAD 与流式转写，远端 VAD 触发打断 |
+| ASR 来源 | 整句转写（兜底） | 任何 OpenAI 兼容转写接口都可用；说话中周期性出 partial，结束时出 final |
+| ASR 来源 | 自部署流式 ASR | 连接自建流式 ASR 网关（WebSocket），真正的增量 partial / final |
+| ASR 来源 | 云实时 ASR | OpenAI Realtime 协议兼容（`intent=transcription`）；需要开启「允许外发」 |
+
+- 打断：说话起点即触发（WS 由前端 VAD，WebRTC 由服务端 VAD），会同时中止 SSE 回答与 TTS 播放
+- 回答：流式文本 + 分句流式 TTS（`/api/tts/stream`），按句立即朗读
+- 任意链路失败会自动降级到整句转写兜底
+
+## 🧠 推荐模型
+
+以下模型是各能力已验证可用的推荐选型（接入方式：OpenAI 兼容接口 / 内置运行时 / 云 API，按需选择）：
+
+| 能力 | 推荐模型 |
+| --- | --- |
+| LLM | Qwen3-4B-Instruct（小显存/CPU）、Qwen3-32B、DeepSeek 系列（云 API） |
+| ASR（整句） | whisper-large-v3-turbo |
+| ASR（流式） | FunASR Paraformer-zh streaming / SenseVoice（中文，带热词）；sherpa-onnx zipformer（多语言） |
+| TTS | Kokoro-82M（CPU）/ CosyVoice2（GPU） |
+| Embedding | bge-small-zh-v1.5 |
+| OCR | RapidOCR / 云端视觉模型 |
+
+> 具体部署方式由使用者按自己的环境决定，本项目只做统一接入适配；仓库不包含部署方案。
 
 ## 🔐 数据与隐私
 
@@ -326,8 +334,8 @@ curl -X POST http://127.0.0.1:8787/api/organize/fast \
 ## 🧪 测试
 
 ```bash
-cd backend && uv run pytest -q        # 216 passed
-cd frontend && pnpm test              # 5 passed（7 个测试文件）
+cd backend && uv run pytest -q        # 239 passed
+cd frontend && pnpm test              # 6 passed（8 个测试文件）
 cd frontend && pnpm build             # 构建通过
 ```
 
@@ -344,7 +352,6 @@ cd frontend && pnpm build             # 构建通过
 
 - OCR 图片理解（当前需自行配置 OCR 能力）
 - 内置 CPU 模型的一键下载与管理界面
-- 全双工语音中接入流式 ASR（当前为整句识别 + 流式回答 / 朗读 / 可打断）
 - 更完整的 Composer 产出（文章、邮件、会议纪要）
 - 多语言翻译、说话人分离
 

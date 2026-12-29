@@ -10,6 +10,7 @@ from .api_organize import router as organize_router
 from .api_agents import router as agents_router
 from .api_data import router as data_router
 from .api_images import router as images_router
+from .api_realtime import router as realtime_router
 from .api_settings import router as settings_router
 from .api_v2 import router as v2_router
 from .api_voice import router as voice_router
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(agents_router)
     app.include_router(v2_router)
     app.include_router(settings_router)
+    app.include_router(realtime_router)
     app.include_router(images_router)
     app.include_router(data_router)
 
