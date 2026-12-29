@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾语 · 个人知识整理 Agent — v1 产品设计</title>
+<style>
+  :root{
+    --old:#b45309; --old-bg:#fef3c7; --old-line:#f59e0b;   /* 复用/老服务 */
+    --new:#1d4ed8; --new-bg:#dbeafe; --new-line:#3b82f6;   /* 本次新增 */
+    --infra:#047857; --infra-bg:#d1fae5;                    /* 存储 */
+    --ext:#475569; --ext-bg:#e2e8f0;                        /* 外部依赖 */
+    --mq:#7c3aed; --mq-bg:#f3e8ff;                          /* 消息队列 */
+    --ink:#0f172a; --muted:#64748b; --border:#e2e8f0; --bg:#f8fafc; --accent:#4f46e5;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:15px}
+  code{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;background:#eef2ff;color:#3730a3;padding:1px 6px;border-radius:4px;font-size:13px}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  main{max-width:1040px;margin:0 auto;padding:36px 40px 120px}
+  header.top{border-bottom:2px solid var(--border);padding-bottom:16px;margin-bottom:8px}
+  header.top h1{font-size:25px;margin:0 0 6px}
+  header.top .sub{color:var(--muted);font-size:13.5px}
+  section{margin-bottom:48px;scroll-margin-top:20px}
+  h2{font-size:22px;margin:34px 0 6px;padding-bottom:9px;border-bottom:2px solid var(--border)}
+  h3{font-size:17px;margin:26px 0 8px}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 16px;border-left:3px solid var(--accent);padding:6px 14px;background:#fff}
+  p{margin:10px 0}
+  nav.toc{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 18px;margin:14px 0;font-size:13.5px;columns:2}
+  nav.toc a{display:block;padding:2px 0}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13.5px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f1f5f9;font-weight:600}
+  tr:nth-child(even) td{background:#fbfcfe}
+  td code,th code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .note{background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid var(--old);padding:10px 14px;border-radius:6px;margin:14px 0;font-size:13.5px}
+  .tip{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid var(--new);padding:10px 14px;border-radius:6px;margin:14px 0;font-size:13.5px}
+  .warn{background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;padding:10px 14px;border-radius:6px;margin:14px 0;font-size:13.5px}
+  figure{margin:18px 0;background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin:8px 0 0}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:13px;height:13px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.15)}
+  .pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px}
+  .pill.old{background:var(--old-bg);color:var(--old)} .pill.new{background:var(--new-bg);color:var(--new)}
+  .pill.infra{background:var(--infra-bg);color:var(--infra)} .pill.mq{background:var(--mq-bg);color:var(--mq)}
+  .pill.todo{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+  .pill.prod{background:#faf5ff;color:#7c3aed;border:1px solid #e9d5ff}
+  .pill.tech{background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc}
+  .pill.done{background:#dcfce7;color:#15803d;border:1px solid #86efac}
+  /* 待确认清单容器（可选：橙色）*/
+  .todo-box{background:#fff7ed;border:2px solid #fdba74;border-radius:10px;padding:4px 18px 14px;margin:16px 0}
+  .todo-box h2{border:none;color:#c2410c}
+  tr.q-prod td:first-child{border-left:3px solid #7c3aed}
+  tr.q-tech td:first-child{border-left:3px solid #0e7490}
+  /* 已对齐结论容器（可选：绿色）*/
+  .done-box{background:#f0fdf4;border:2px solid #86efac;border-radius:10px;padding:4px 18px 14px;margin:16px 0}
+  .done-box h2{border:none;color:#15803d}
+  tr.a-prod td:first-child{border-left:3px solid #7c3aed}
+  tr.a-tech td:first-child{border-left:3px solid #0e7490}
+  svg text{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .svg-t{font-size:12.5px;fill:var(--ink)} .svg-s{font-size:11px;fill:var(--muted)}
+  .svg-title{font-size:13px;font-weight:700}
+  /* ↓↓↓ 可选：产品视觉稿 mock（如 UI 弹窗）。不需要就整段删除。 */
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <h1>拾语 · 个人知识整理 Agent — v1 产品设计</h1>
+  <div class="sub"><strong>单机单用户 · 本地优先 · 模型三档可切换 · Markdown 只读接入</strong> · 源需求：<a href="superpowers/specs/2026-12-29-shiyu-v1-product-design.md">2026-12-29-shiyu-v1-product-design.md</a> · 2026-12-29</div>
+</header>
+
+<nav class="toc">
+  <a href="#aligned" style="color:#15803d;font-weight:700">✅ 已对齐结论</a>
+  <a href="#positioning">1 · 产品定位</a>
+  <a href="#loop">2 · 核心闭环</a>
+  <a href="#pages">3 · 页面与功能</a>
+  <a href="#agents">4 · Agent 分工</a>
+  <a href="#data">5 · 数据与输入</a>
+  <a href="#model">6 · 模型层架构</a>
+  <a href="#settings">7 · 模型与设置</a>
+  <a href="#scope">8 · v1 范围</a>
+  <a href="#resilience">9 · 降级与错误处理</a>
+  <a href="#testcases">10 · 验收标准</a>
+  <a href="#future">11 · 后续版本</a>
+  <a href="#changelog">12 · 变更记录</a>
+</nav>
+
+<div class="legend">
+  <span><i style="background:var(--new-bg);border-color:var(--new)"></i> Agent / 能力接口</span>
+  <span><i style="background:var(--ext-bg);border-color:var(--ext)"></i> OpenAI 兼容 / 外部服务</span>
+  <span><i style="background:var(--old-bg);border-color:var(--old)"></i> 内置本地引擎</span>
+  <span><i style="background:var(--infra-bg);border-color:var(--infra)"></i> 数据 / 索引</span>
+</div>
+
+<section id="aligned" class="done-box">
+  <h2>✅ 已对齐结论</h2>
+  <p class="lead">以下口径已在产品定义阶段锁定，是 v1 设计与实现的唯一依据。类别：<span class="pill prod">产品</span> / <span class="pill tech">技术</span>。</p>
+  <table>
+    <tr><th>#</th><th>议题</th><th>结论</th><th>类别</th></tr>
+    <tr class="a-prod"><td>1</td><td>目标用户</td><td>电脑里已有较多 Markdown 笔记、但不会归纳总结也很少回顾的个人用户</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+    <tr class="a-prod"><td>2</td><td>产品形态</td><td>单用户、单机本地软件；笔记数据留在个人电脑，不做账号、不做多端同步；只有主动启用云 API 或远程自部署时才联网</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+    <tr class="a-prod"><td>3</td><td>交互重心</td><td>以“整理存量笔记”为主：归纳总结、建立关联、主动回顾；语音链路完整保留</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+    <tr class="a-prod"><td>4</td><td>Markdown 接入</td><td>本地文件夹只读接入，原文件不改；派生数据独立存放；支持增量同步</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+    <tr class="a-prod"><td>5</td><td>语音链路</td><td>录音 / 上传音频 → 带时间戳 ASR → 整理 → 原文回放；TTS 播报与单条朗读保留</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+    <tr class="a-tech"><td>6</td><td>模型三条路线</td><td>内置本地 CPU 模型（默认）、自部署（OpenAI 兼容）、云厂商 API（BYOK）三者都支持</td><td style="white-space:nowrap"><span class="pill tech">技术</span></td></tr>
+    <tr class="a-tech"><td>7</td><td>协议与路由</td><td>只维护两类协议族（OpenAI-compatible 适配器 + 内置本地引擎）；默认本地；轻任务本地、重任务跟随档位</td><td style="white-space:nowrap"><span class="pill tech">技术</span></td></tr>
+    <tr class="a-prod"><td>8</td><td>隐私开关</td><td>「允许向外部模型服务发送笔记内容」默认关闭；云 API 设月度预算，超限自动回退本地</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+    <tr class="a-tech"><td>9</td><td>CPU 模型门槛</td><td>通过内置最小评测，且单条 500 字笔记后台整理 ≤ 60 秒；未达标不进推荐列表</td><td style="white-space:nowrap"><span class="pill tech">技术</span></td></tr>
+    <tr class="a-prod"><td>10</td><td>v1 不做</td><td>多用户、多端同步、移动端/PWA、Word/PDF 导入、实时语音对话、WebDAV、MCP、矛盾检测等</td><td style="white-space:nowrap"><span class="pill prod">产品</span></td></tr>
+  </table>
+</section>
+
+<section id="positioning">
+  <h2>1 · 产品定位</h2>
+  <p class="lead">先说清楚为谁解决什么问题：不是让用户更好地记，而是让已经记下的内容变得可找、可关联、可总结。</p>
+  <table>
+    <tr><th>维度</th><th>定义</th></tr>
+    <tr><td>目标用户</td><td>个人用户：已经在电脑里积累了较多 Markdown 笔记，但平时只记不整理，不会归纳总结，也找不到笔记之间的关联。</td></tr>
+    <tr><td>核心价值</td><td><strong>归纳总结</strong>：为笔记生成摘要、主题与周期复盘；<strong>建立关联</strong>：发现不同笔记谈同一件事，生成主题页、相关笔记、去重合并建议；<strong>主动回顾</strong>：推送值得回看的旧笔记、重复出现的话题与遗漏的待办。</td></tr>
+    <tr><td>记录入口</td><td>录音、上传音频、上传图片、打字是持续产生新笔记的入口，最终都汇入同一套整理体系。</td></tr>
+    <tr><td>使用约束</td><td>单用户、单机使用，数据保存在个人电脑里；不依赖账号、不做多端同步、不做团队协作；默认全本地、开箱即用；联网只发生在用户主动启用云 API 或远程自部署服务时。</td></tr>
+  </table>
+  <div class="note"><strong>重心变化</strong>：工作台不再是“开始录音”占满全屏，而是先展示<strong>存量整理进度</strong>与<strong>今日回顾</strong>；快速记录入口保留，但不再是页面唯一主角。</div>
+</section>
+
+<section id="loop">
+  <h2>2 · 核心闭环</h2>
+  <p class="lead">五步闭环：接入或记录 → 整理 → 关联与主题 → 回顾与问答 → 待办与输出。每一步的产出都留在本地，并可被后面的步骤复用。</p>
+  <figure>
+    <svg viewBox="0 0 920 130" role="img" aria-label="核心闭环五步：接入或记录、整理、关联与主题、回顾与问答、待办与输出">
+      <defs>
+        <marker id="arr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+        </marker>
+      </defs>
+      <g>
+        <rect x="6" y="18" width="168" height="66" rx="10" fill="var(--new-bg)" stroke="var(--new)"/>
+        <text x="90" y="40" text-anchor="middle" class="svg-title svg-t">① 接入或记录</text>
+        <text x="90" y="58" text-anchor="middle" class="svg-s">Markdown / 语音</text>
+        <text x="90" y="73" text-anchor="middle" class="svg-s">图片 / 文字</text>
+      </g>
+      <line x1="176" y1="51" x2="186" y2="51" stroke="#64748b" stroke-width="2" marker-end="url(#arr-loop)"/>
+      <g>
+        <rect x="189" y="18" width="168" height="66" rx="10" fill="var(--new-bg)" stroke="var(--new)"/>
+        <text x="273" y="40" text-anchor="middle" class="svg-title svg-t">② 整理</text>
+        <text x="273" y="58" text-anchor="middle" class="svg-s">快速：索引 / 向量 / 双链</text>
+        <text x="273" y="73" text-anchor="middle" class="svg-s">深度：摘要 / 主题 / 待办</text>
+      </g>
+      <line x1="359" y1="51" x2="369" y2="51" stroke="#64748b" stroke-width="2" marker-end="url(#arr-loop)"/>
+      <g>
+        <rect x="372" y="18" width="168" height="66" rx="10" fill="var(--new-bg)" stroke="var(--new)"/>
+        <text x="456" y="40" text-anchor="middle" class="svg-title svg-t">③ 关联与主题</text>
+        <text x="456" y="58" text-anchor="middle" class="svg-s">主题页 · 相关笔记</text>
+        <text x="456" y="73" text-anchor="middle" class="svg-s">去重建议 · 待整理</text>
+      </g>
+      <line x1="542" y1="51" x2="552" y2="51" stroke="#64748b" stroke-width="2" marker-end="url(#arr-loop)"/>
+      <g>
+        <rect x="555" y="18" width="168" height="66" rx="10" fill="var(--new-bg)" stroke="var(--new)"/>
+        <text x="639" y="40" text-anchor="middle" class="svg-title svg-t">④ 回顾与问答</text>
+        <text x="639" y="58" text-anchor="middle" class="svg-s">每日简报 · 每周复盘</text>
+        <text x="639" y="73" text-anchor="middle" class="svg-s">带引用问答 · 偶遇回顾</text>
+      </g>
+      <line x1="725" y1="51" x2="735" y2="51" stroke="#64748b" stroke-width="2" marker-end="url(#arr-loop)"/>
+      <g>
+        <rect x="738" y="18" width="168" height="66" rx="10" fill="var(--new-bg)" stroke="var(--new)"/>
+        <text x="822" y="40" text-anchor="middle" class="svg-title svg-t">⑤ 待办与输出</text>
+        <text x="822" y="58" text-anchor="middle" class="svg-s">抽取待办 · 导出</text>
+        <text x="822" y="73" text-anchor="middle" class="svg-s">周复盘 · 主题总结</text>
+      </g>
+      <text x="460" y="112" text-anchor="middle" class="svg-s">数据留在本地 · 原 Markdown 只读 · 模型层支持本地 / 自部署 / 云 API 三档</text>
+    </svg>
+    <figcaption>图 1 · 核心闭环：从接入或记录开始，到关联、回顾与输出结束</figcaption>
+  </figure>
+  <table>
+    <tr><th>步骤</th><th>做什么</th><th>关键产出</th></tr>
+    <tr><td>接入或记录</td><td>本地 Markdown 文件夹；录音 / 上传音频 / 上传图片 / 打字</td><td>只读索引；带时间戳的原始转写；结构化笔记</td></tr>
+    <tr><td>整理</td><td>快速整理：全文索引、向量化、标签与双链解析、相似度关联；深度整理：后台逐条生成摘要、标签、主题归类、待办</td><td>可搜索的笔记库与派生数据</td></tr>
+    <tr><td>关联与主题</td><td>LibrarianAgent 自动生成主题页、相关笔记、去重合并建议</td><td>主题页、相关笔记、待整理清单</td></tr>
+    <tr><td>回顾与问答</td><td>ProactiveAgent 每日简报、每周复盘、遗漏提醒、偶遇回顾；QueryAgent 带引用问答</td><td>TTS 播报、带引用的回答与音频时间点</td></tr>
+    <tr><td>待办与输出</td><td>抽取待办、导出 Markdown、生成每周复盘与主题总结</td><td>待办列表、导出文件</td></tr>
+  </table>
+  <div class="tip"><strong>整理分两档</strong>：快速整理不调用 LLM，几秒到几分钟就能看到搜索和关联；深度整理后台按批次运行，支持暂停 / 继续，不阻塞使用。</div>
+</section>
+
+<section id="pages">
+  <h2>3 · 页面与功能</h2>
+  <p class="lead">导航沿用 demo 的七个页面，外加首次启动向导；笔记库新增「主题」「待整理」两个核心视图，工作台先展示整理进度与今日回顾。</p>
+  <figure>
+    <svg viewBox="0 0 920 300" role="img" aria-label="拾语页面结构示意：左侧导航、笔记列表与笔记详情">
+      <rect x="20" y="12" width="880" height="276" rx="12" fill="#fff" stroke="var(--border)" stroke-width="1.5"/>
+      <rect x="20" y="12" width="150" height="276" rx="12" fill="#f1f5f9" stroke="var(--border)"/>
+      <text x="42" y="42" class="svg-title svg-t">拾语</text>
+      <text x="42" y="68" class="svg-t">功能总览</text>
+      <text x="42" y="92" class="svg-t">工作台</text>
+      <rect x="28" y="104" width="134" height="26" rx="6" fill="var(--new-bg)" stroke="var(--new)"/>
+      <text x="42" y="122" class="svg-t" fill="var(--new)">笔记库 · 6</text>
+      <text x="42" y="154" class="svg-t">待办 · 问答</text>
+      <text x="42" y="178" class="svg-t">简报</text>
+      <text x="42" y="202" class="svg-t">模型与设置</text>
+      <text x="42" y="226" class="svg-t">首次向导</text>
+      <text x="42" y="264" class="svg-s">本地 · 127.0.0.1:8787</text>
+      <rect x="170" y="12" width="730" height="42" fill="#fff" stroke="var(--border)"/>
+      <text x="188" y="38" class="svg-title svg-t">笔记库</text>
+      <rect x="760" y="23" width="120" height="20" rx="10" fill="var(--infra-bg)" stroke="var(--infra)"/>
+      <text x="820" y="37" text-anchor="middle" class="svg-s">本地 · CPU 模型</text>
+      <rect x="186" y="70" width="240" height="204" rx="8" fill="#fff" stroke="var(--border)"/>
+      <rect x="194" y="78" width="224" height="22" rx="5" fill="var(--new-bg)" stroke="var(--new)"/>
+      <text x="306" y="93" text-anchor="middle" class="svg-s">全部笔记 ｜ 主题 ｜ 待整理</text>
+      <text x="204" y="128" class="svg-t">下周上线前的风险点</text>
+      <line x1="194" y1="140" x2="418" y2="140" stroke="var(--border)"/>
+      <text x="204" y="162" class="svg-t">11 月发布复盘（导入）</text>
+      <line x1="194" y1="174" x2="418" y2="174" stroke="var(--border)"/>
+      <text x="204" y="196" class="svg-t">白板：发布节奏脑图</text>
+      <line x1="194" y1="208" x2="418" y2="208" stroke="var(--border)"/>
+      <text x="204" y="230" class="svg-t">和法务确认隐私条款</text>
+      <line x1="194" y1="242" x2="418" y2="242" stroke="var(--border)"/>
+      <text x="204" y="262" class="svg-s">只读接入 · 增量同步</text>
+      <rect x="442" y="70" width="438" height="204" rx="8" fill="#fff" stroke="var(--border)"/>
+      <text x="460" y="96" class="svg-title svg-t">下周上线前的风险点</text>
+      <rect x="460" y="110" width="400" height="28" rx="6" fill="var(--old-bg)" stroke="var(--old)"/>
+      <text x="472" y="128" class="svg-s">▶  0:00 / 0:42 · 点击转写片段跳转回放，播放时当前片段高亮</text>
+      <text x="460" y="162" class="svg-s">整理正文 · 抽取待办（可回溯到 0:07 / 0:19）· 标签与关联</text>
+      <rect x="460" y="176" width="400" height="80" rx="6" fill="var(--infra-bg)" stroke="var(--infra)"/>
+      <text x="472" y="198" class="svg-s">原始转写（带时间戳，可点击回放）</text>
+      <text x="472" y="218" class="svg-s">0:00  就是下周要上线嘛，有两个风险点…</text>
+      <text x="472" y="238" class="svg-s">0:07  第一个是支付回调那块，重试逻辑…</text>
+    </svg>
+    <figcaption>图 2 · 页面结构：左侧导航 + 笔记列表；右侧详情保留音频回放与带时间戳转写</figcaption>
+  </figure>
+  <table>
+    <tr><th>页面</th><th>主要功能</th><th>v1 要点</th></tr>
+    <tr><td>工作台</td><td>存量整理进度（已接入 / 已整理 / 待整理、后台任务与进度）；今日回顾（值得回看、重复话题、今日待办）；快速记录入口（录音、上传图片、上传音频、打字）；Agent 动态</td><td>录音入口保留，但不再是页面唯一主角；先看整理进度与回顾</td></tr>
+    <tr><td>笔记库</td><td>顶部切换：全部笔记 / 主题 / 待整理；筛选：来源（导入 / 语音 / 图片 / 打字）、整理状态、标签；详情：整理正文、抽取待办、原始转写与时间戳、音频回放、标签与关联</td><td>新增主题页与待整理；点击转写片段跳转播放，待办与引用带时间点</td></tr>
+    <tr><td>待办</td><td>由笔记自动抽取，也能手动添加；按今天 / 本周 / 已逾期分组；每项可回溯来源笔记与录音位置</td><td>默认只对近期笔记自动抽取待办，避免把历史任务灌进列表；旧笔记可手动触发</td></tr>
+    <tr><td>问答</td><td>QueryAgent 调用搜索、读笔记、汇总等工具；回答带引用；展示可折叠的 Agent 调用过程</td><td>引用可跳回原笔记或原音频时间点</td></tr>
+    <tr><td>简报</td><td>每日简报（TTS 播报）；每周复盘草稿（可编辑、导出、朗读）；定时任务；值得回看</td><td>ProactiveAgent 定时生成；ComposerAgent 只产出每周复盘与主题总结</td></tr>
+    <tr><td>模型与设置</td><td>运行档位、五类能力配置、任务路由、本地模型管理、云 API 用量、数据与备份、热词词典、测试连接</td><td>详见第 7 节</td></tr>
+    <tr><td>产品全景</td><td>产品介绍页：五个 Agent、路线图、技术边界</td><td>保留</td></tr>
+    <tr><td>首次启动向导</td><td>选 Markdown 文件夹 → 检测硬件并安装本地模型 → 选择整理方式 → 录一段示例语音测试 → 进入工作台</td><td>不配置任何东西也能完整使用，默认走本地</td></tr>
+  </table>
+</section>
+
+<section id="agents">
+  <h2>4 · Agent 分工</h2>
+  <p class="lead">五个 Agent 各管一段：LibrarianAgent 是 v1 的核心，CaptureAgent 处理新输入，QueryAgent / ProactiveAgent 负责回顾与问答，ComposerAgent 只做复盘与主题总结；所有写操作有人工守门。</p>
+  <table>
+    <tr><th>Agent</th><th>角色</th><th>v1 职责</th></tr>
+    <tr><td><strong>LibrarianAgent</strong></td><td>管家 · v1 核心</td><td>负责存量笔记的主题页、相关笔记、去重合并建议、摘要归纳；定期在后台更新主题结构</td></tr>
+    <tr><td><strong>CaptureAgent</strong></td><td>理解</td><td>语音、文字、图片入库时整理成结构化笔记（标题、摘要、正文、标签），抽取待办，关联旧笔记，必要时追问澄清</td></tr>
+    <tr><td><strong>QueryAgent</strong></td><td>检索</td><td>自然语言问答，多步工具调用（搜索 → 读笔记 → 汇总），回答带引用与音频时间点</td></tr>
+    <tr><td><strong>ProactiveAgent</strong></td><td>主动</td><td>每日简报（TTS）、每周复盘、遗漏提醒、偶遇回顾、重复话题提示</td></tr>
+    <tr><td><strong>ComposerAgent</strong></td><td>产出</td><td>v1 只产出每周复盘与主题总结；文章、邮件、会议纪要放到后续版本</td></tr>
+    <tr><td><strong>Human-in-the-loop</strong></td><td>守门</td><td>合并、改写等写操作走审批；支持一键撤销、Agent 运行日志；原文永久可核对</td></tr>
+  </table>
+  <div class="tip"><strong>写操作边界</strong>：原 Markdown 文件只读；合并、改写等结果只作用于软件内派生数据，或在用户明确同意后写入导出副本。写操作必须审批，可撤销。</div>
+</section>
+
+<section id="data">
+  <h2>5 · 数据与输入</h2>
+  <p class="lead">核心原则：原 Markdown 文件只读不改，派生数据独立存放；语音链路保留带时间戳的原始转写与回放。</p>
+
+  <h3>5.1 Markdown 只读接入</h3>
+  <ul>
+    <li><strong>接入对象</strong>：本地 Markdown 文件夹（含子目录）。</li>
+    <li><strong>只读接入</strong>：不改原文件；索引、摘要、向量、主题页等派生数据存软件目录，按「文件路径 + 内容哈希」与源文件关联。</li>
+    <li><strong>解析内容</strong>：YAML frontmatter、<code>#标签</code>、<code>[[双链]]</code>、标题、时间；已有的双链直接进入关系图。</li>
+    <li><strong>长文处理</strong>：按标题 / 段落切块，分别向量化，再汇总成笔记级摘要。</li>
+    <li><strong>编码与过滤</strong>：自动识别 UTF-8 / GBK；跳过 <code>.git</code>、隐藏文件和附件。</li>
+    <li><strong>增量更新</strong>：新增文件入队；内容变化重新摘要与向量化；删除文件从索引移除，但保留已抽取的待办与主题引用。</li>
+  </ul>
+
+  <h3>5.2 导入流程</h3>
+  <ol>
+    <li><strong>选择来源</strong>：指定 Markdown 文件夹，或先跳过（之后可再接入）。</li>
+    <li><strong>扫描预览</strong>：显示笔记数量、格式、总字数、时间跨度、已有标签。</li>
+    <li><strong>选择整理方式</strong>：快速整理（全文索引、向量化、标签与双链解析、相似度关联，不调用 LLM）或深度整理（后台 LLM 逐条生成摘要、标签、主题归类、待办，可暂停 / 继续）。</li>
+    <li><strong>查看结果</strong>：主题页、待整理清单、相关笔记列表。</li>
+  </ol>
+
+  <h3>5.3 语音链路与带时间戳回放</h3>
+  <ul>
+    <li>录音 / 上传音频 → 统一转码 → ASR 产出按时间切分的转写片段（含起止时间）→ CaptureAgent 整理。</li>
+    <li>点击任一转写片段，音频跳到对应时间播放；播放时当前片段高亮。</li>
+    <li>问答引用、待办可携带来源时间点，点击直接跳转播放。</li>
+    <li>片段级时间戳，不做逐字对齐。</li>
+    <li>原始音频默认保留 90 天，之后只保留转写与时间戳。</li>
+  </ul>
+  <table>
+    <tr><th>回放的作用</th><th>说明</th></tr>
+    <tr><td>核对准确性</td><td>摘要、待办是 LLM 生成的，可能有偏差；点对应时间点听原话，不用重听整段录音</td></tr>
+    <tr><td>快速定位</td><td>长录音整理出多条结论后，直接点时间戳看原始上下文，不用拖动进度条翻找</td></tr>
+    <tr><td>检索与回溯</td><td>转写带时间戳后可全文搜索命中具体位置；待办标注“来自哪条笔记的 0:19”</td></tr>
+    <tr><td>音频过期后可查</td><td>音频到期删除后，转写文本与时间戳仍保留，内容不丢，只是不能再播放</td></tr>
+  </table>
+
+  <h3>5.4 文字、图片与数据存储</h3>
+  <ul>
+    <li><strong>文字输入</strong>：直接进入 CaptureAgent 整理。</li>
+    <li><strong>图片上传</strong>：先由本地 OCR 抽取文字，再由 LLM 整理为节点、风险、待办等结构化内容；原图保留，可重新识别。</li>
+    <li><strong>数据目录</strong>：SQLite（全文索引 + 向量索引）、派生摘要与主题数据、音频文件、配置与运行日志。</li>
+    <li><strong>导出与备份</strong>：导出 Markdown / 写入指定文件夹或 Obsidian vault；本地自动备份到指定文件夹。</li>
+  </ul>
+  <div class="note"><strong>已对齐</strong>：不写回原 Markdown 文件；外观上明确显示存储路径；v1 不放 WebDAV 备份。</div>
+</section>
+
+<section id="model">
+  <h2>6 · 模型层架构</h2>
+  <p class="lead">模型层要同时服务三类用户：无 GPU 的普通用户（内置 CPU 模型）、有自有算力的用户（自部署）、想用强模型的用户（云 API）。v1 用两类协议族覆盖全部来源，上层 Agent 不关心底层是谁。</p>
+  <figure>
+    <svg viewBox="0 0 920 412" role="img" aria-label="模型层架构：Agent 层、能力接口层、五类能力、OpenAI 兼容适配器与内置本地引擎">
+      <defs>
+        <marker id="arr-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+        </marker>
+      </defs>
+      <rect x="40" y="14" width="840" height="54" rx="10" fill="var(--new-bg)" stroke="var(--new)"/>
+      <text x="460" y="38" text-anchor="middle" class="svg-title svg-t">Agent 层 · Capture / Librarian / Query / Proactive / Composer + Human-in-the-loop</text>
+      <text x="460" y="57" text-anchor="middle" class="svg-s">只调用能力接口，不关心底层模型来自哪里</text>
+      <line x1="460" y1="68" x2="460" y2="90" stroke="var(--muted)" stroke-width="2" marker-end="url(#arr-model)"/>
+
+      <rect x="40" y="94" width="840" height="42" rx="8" fill="var(--new-bg)" stroke="var(--new)"/>
+      <text x="460" y="120" text-anchor="middle" class="svg-title svg-t">能力接口层 · 统一输入输出与错误语义</text>
+
+      <line x1="116" y1="136" x2="116" y2="166" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr-model)"/>
+      <line x1="288" y1="136" x2="288" y2="166" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr-model)"/>
+      <line x1="460" y1="136" x2="460" y2="166" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr-model)"/>
+      <line x1="632" y1="136" x2="632" y2="166" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr-model)"/>
+      <line x1="804" y1="136" x2="804" y2="166" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr-model)"/>
+
+      <rect x="40" y="170" width="152" height="52" rx="8" fill="#fff" stroke="var(--new)"/>
+      <text x="116" y="192" text-anchor="middle" class="svg-title svg-t">ASR</text>
+      <text x="116" y="210" text-anchor="middle" class="svg-s">语音识别</text>
+      <rect x="212" y="170" width="152" height="52" rx="8" fill="#fff" stroke="var(--new)"/>
+      <text x="288" y="192" text-anchor="middle" class="svg-title svg-t">LLM</text>
+      <text x="288" y="210" text-anchor="middle" class="svg-s">整理与问答</text>
+      <rect x="384" y="170" width="152" height="52" rx="8" fill="#fff" stroke="var(--new)"/>
+      <text x="460" y="192" text-anchor="middle" class="svg-title svg-t">Embedding</text>
+      <text x="460" y="210" text-anchor="middle" class="svg-s">向量</text>
+      <rect x="556" y="170" width="152" height="52" rx="8" fill="#fff" stroke="var(--new)"/>
+      <text x="632" y="192" text-anchor="middle" class="svg-title svg-t">TTS</text>
+      <text x="632" y="210" text-anchor="middle" class="svg-s">语音合成</text>
+      <rect x="728" y="170" width="152" height="52" rx="8" fill="#fff" stroke="var(--new)"/>
+      <text x="804" y="192" text-anchor="middle" class="svg-title svg-t">OCR</text>
+      <text x="804" y="210" text-anchor="middle" class="svg-s">图片文字</text>
+
+      <line x1="116" y1="222" x2="116" y2="242" stroke="var(--muted)" stroke-width="1.5"/>
+      <line x1="288" y1="222" x2="288" y2="242" stroke="var(--muted)" stroke-width="1.5"/>
+      <line x1="460" y1="222" x2="460" y2="242" stroke="var(--muted)" stroke-width="1.5"/>
+      <line x1="632" y1="222" x2="632" y2="242" stroke="var(--muted)" stroke-width="1.5"/>
+      <line x1="804" y1="222" x2="804" y2="242" stroke="var(--muted)" stroke-width="1.5"/>
+      <line x1="116" y1="244" x2="804" y2="244" stroke="var(--muted)" stroke-width="1.5"/>
+      <line x1="243" y1="244" x2="243" y2="262" stroke="var(--muted)" stroke-width="2" marker-end="url(#arr-model)"/>
+      <line x1="677" y1="244" x2="677" y2="262" stroke="var(--muted)" stroke-width="2" marker-end="url(#arr-model)"/>
+
+      <rect x="40" y="266" width="406" height="106" rx="10" fill="var(--ext-bg)" stroke="var(--ext)"/>
+      <text x="56" y="290" class="svg-title svg-t">OpenAI-compatible 适配器</text>
+      <text x="56" y="312" class="svg-s">· 云厂商 API（BYOK）：DeepSeek / 豆包 / 通义等</text>
+      <text x="56" y="330" class="svg-s">· 自部署：Ollama / vLLM / LM Studio / llama.cpp</text>
+      <text x="56" y="348" class="svg-s">· 统一处理流式、JSON、工具调用差异</text>
+
+      <rect x="474" y="266" width="406" height="106" rx="10" fill="var(--old-bg)" stroke="var(--old)"/>
+      <text x="490" y="290" class="svg-title svg-t">内置本地引擎（无 GPU）</text>
+      <text x="490" y="312" class="svg-s">· ONNX：SenseVoice / bge / Kokoro / RapidOCR</text>
+      <text x="490" y="330" class="svg-s">· llama.cpp：Qwen3-4B-Instruct Q4_K_M</text>
+      <text x="490" y="348" class="svg-s">· 后台整理队列：可暂停 / 继续，不阻塞界面</text>
+
+      <text x="460" y="398" text-anchor="middle" class="svg-s">能力探测 · 任务路由（轻 / 重） · 主选 → 本地兜底 · Embedding 版本化重建索引</text>
+    </svg>
+    <figcaption>图 3 · 模型层架构：两类协议族 × 五类能力，覆盖内置本地 / 自部署 / 云 API 三条路线</figcaption>
+  </figure>
+
+  <h3>6.1 两条协议族</h3>
+  <table>
+    <tr><th>协议族</th><th>覆盖</th><th>说明</th></tr>
+    <tr><td><strong>OpenAI-compatible 适配器</strong></td><td>云厂商 API；Ollama / vLLM / LM Studio / llama.cpp server 等自部署服务</td><td>一个通用适配器覆盖绝大多数外部来源，统一处理流式、JSON、工具调用差异</td></tr>
+    <tr><td><strong>内置本地引擎</strong></td><td>软件自己运行 ONNX / llama.cpp 模型</td><td>覆盖无 GPU 的 CPU 用户；默认开箱即用，不依赖任何外部服务</td></tr>
+  </table>
+  <div class="tip"><strong>扩展方式</strong>：新增 provider 只加适配器与配置，不修改 Agent；后续按需接入更多原生适配。</div>
+
+  <h3>6.2 三条部署路线</h3>
+  <table>
+    <tr><th>路线</th><th>面向</th><th>配置方式</th><th>特点</th></tr>
+    <tr><td><strong>内置本地 CPU</strong> <span class="pill done">默认</span></td><td>无 GPU 的普通用户</td><td>自动检测硬件（CPU 架构、指令集、内存）后推荐并安装模型包；支持从本地文件导入模型包</td><td>无需配置，开箱即用；不联网也能工作；ONNX Runtime / llama.cpp</td></tr>
+    <tr><td><strong>自部署</strong> <span class="pill new">OpenAI 兼容</span></td><td>有自有算力 / 内网的用户</td><td>填写 base URL、模型名与可选 key</td><td>支持本机、局域网或远程 GPU 机器</td></tr>
+    <tr><td><strong>云厂商 API</strong> <span class="pill old">BYOK</span></td><td>无算力但想用更强模型的用户</td><td>选择 provider，填写 API key、模型名与月度预算</td><td>超预算自动停止云端调用并回退本地</td></tr>
+  </table>
+
+  <h3>6.3 五类能力与默认选型</h3>
+  <table>
+    <tr><th>能力</th><th>内置本地默认</th><th>自部署 / 云 API</th><th>兼容性要点</th></tr>
+    <tr><td>ASR 语音识别</td><td>SenseVoice-Small ONNX</td><td>OpenAI 兼容音频接口</td><td>统一音频转码；支持热词词典</td></tr>
+    <tr><td>LLM 整理与问答</td><td>Qwen3-4B-Instruct Q4_K_M</td><td>OpenAI 兼容接口</td><td>不支持工具调用时降级为结构化解析</td></tr>
+    <tr><td>Embedding 向量</td><td>bge-small-zh-v1.5 ONNX</td><td>OpenAI 兼容 embeddings</td><td>切换模型触发重建索引，期间旧索引可用</td></tr>
+    <tr><td>TTS 语音合成</td><td>Kokoro-82M ONNX</td><td>OpenAI 兼容 speech</td><td>默认本地播报</td></tr>
+    <tr><td>OCR 图片文字</td><td>RapidOCR</td><td>可选，按需接入视觉模型</td><td>图片统一预处理</td></tr>
+  </table>
+
+  <h3>6.4 运行档位与任务路由</h3>
+  <table>
+    <tr><th>规则</th><th>说明</th></tr>
+    <tr><td>运行档位预设</td><td><strong>本地 / 混合 / 云端</strong>，可一键切换全部能力，也可逐项覆盖；默认档位为本地</td></tr>
+    <tr><td>轻任务</td><td>单条笔记整理（CaptureAgent），默认走本地</td></tr>
+    <tr><td>重任务</td><td>跨笔记归纳、问答、周报（LibrarianAgent / QueryAgent / ComposerAgent / ProactiveAgent），默认跟随运行档位</td></tr>
+    <tr><td>路由覆盖</td><td>每档可选「跟随默认」或「指定某个已配置的能力」；不做每个任务单独配模型的细粒度配置</td></tr>
+  </table>
+
+  <h3>6.5 能力探测与兼容性</h3>
+  <div class="note">
+    <strong>能力探测</strong>：用户配置 provider 后点击“测试连接”，检查连通与鉴权、流式输出、JSON 输出、工具调用支持、embedding 维度；结果按 provider + base URL + 模型名缓存为能力档案。<br>
+    <strong>降级链</strong>：每个任务配置「主选 → 本地兜底」，调用失败不打断用户；工具调用不支持时降级为普通对话 + 结构化解析。<br>
+    <strong>兼容处理</strong>：更换 Embedding 模型时提示并重建索引；音频统一转码、图片统一预处理；统一错误、超时、重试、限流语义，由上层 Agent 统一处理。
+  </div>
+
+  <h3>6.6 本地 CPU 模型达标标准</h3>
+  <table>
+    <tr><th>标准</th><th>要求</th></tr>
+    <tr><td>最小评测</td><td>结构化输出解析稳定，中文摘要与待办抽取结果可用</td></tr>
+    <tr><td>单条耗时</td><td>目标机型上，单条 500 字笔记的整理可在后台 60 秒内完成</td></tr>
+    <tr><td>资源占用</td><td>内存占用和磁盘占用在推荐机型的可接受范围内</td></tr>
+  </table>
+  <div class="tip"><strong>推荐列表门槛</strong>：只有满足以上条件的模型才进入本地模型推荐列表。</div>
+</section>
+
+<section id="settings">
+  <h2>7 · 模型与设置</h2>
+  <p class="lead">模型与设置页把三条路线、五类能力、数据与隐私集中在一个界面；首次启动向导保证不配置也能完整使用。</p>
+
+  <h3>7.1 页面区块</h3>
+  <table>
+    <tr><th>区块</th><th>内容与行为</th></tr>
+    <tr><td>顶部运行状态</td><td>显示当前运行档位（本地 / 混合 / 云端）与数据流向状态；三个预设按钮一键切换全部能力</td></tr>
+    <tr><td>能力配置（5 行）</td><td>ASR、LLM、Embedding、TTS、OCR 各一行：当前实现、状态（正常 / 未配置 / 不可用）、修改。修改弹窗三选项：<strong>内置本地模型</strong>（显示已安装模型与预估速度）、<strong>自部署（OpenAI 兼容）</strong>（base URL、模型名、可选 key、测试连接）、<strong>云厂商 API</strong>（provider、API key、模型名、月度预算、测试连接）；更换 Embedding 提示重建索引</td></tr>
+    <tr><td>任务路由</td><td>轻任务 / 重任务两档，每档可选「跟随默认」或指定已配置能力</td></tr>
+    <tr><td>本地模型管理（CPU）</td><td>硬件检测结果（CPU 架构、指令集、内存、磁盘空间）；推荐模型包（大小、预估速度、是否达标）；一键下载安装、删除、从本地文件导入模型包；未达标模型不进入推荐列表</td></tr>
+    <tr><td>云 API 用量</td><td>本月已用金额 / 预算上限；超预算自动停止云端调用并回退本地；「允许向外部模型服务发送笔记内容」开关默认关闭</td></tr>
+    <tr><td>数据与备份</td><td>显示数据存储路径；音频保留策略（默认 90 天，之后仅保留转写）；导出 Markdown / Obsidian 文件夹；本地自动备份到指定文件夹</td></tr>
+    <tr><td>热词词典</td><td>自定义 ASR 热词表，例如人名、产品名、项目词</td></tr>
+    <tr><td>测试连接与能力档案</td><td>点击“测试连接”执行能力探测，结果缓存并在页面提示；不支持的项显示降级说明</td></tr>
+  </table>
+
+  <h3>7.2 首次启动向导</h3>
+  <ol>
+    <li>选择 Markdown 笔记文件夹（可跳过，之后可再接入）；</li>
+    <li>检测硬件，推荐并安装本地模型包（支持一键下载或从本地文件导入）；</li>
+    <li>选择整理方式：快速整理 / 深度整理；</li>
+    <li>录一段示例语音，验证录音 → ASR → 整理 → 回放整条链路；</li>
+    <li>进入工作台。</li>
+  </ol>
+  <div class="tip"><strong>零配置可用</strong>：不配置任何模型或 API，也能完成首次向导、导入 Markdown、快速整理、搜索、浏览笔记与主题。</div>
+
+  <h3>7.3 隐私与用量</h3>
+  <ul>
+    <li>数据默认留在本地；提供开关「允许向外部模型服务发送笔记内容」，默认关闭。</li>
+    <li>开关关闭时，云 API 与不在本机上的自部署服务不可用；本机自部署视为本地。</li>
+    <li>云 API 支持月度预算：超过预算自动停止云端调用并回退到本地模型。</li>
+  </ul>
+  <div class="warn"><strong>失败不影响本地</strong>：外部服务失败或未开启外发开关时，提示不可用，但所有本地功能继续工作。</div>
+</section>
+
+<section id="scope">
+  <h2>8 · v1 范围</h2>
+  <p class="lead">v1 聚焦把「Markdown 存量整理 + 语音链路」做成闭环，其余能力放到后续版本。</p>
+
+  <h3>8.1 v1 包含</h3>
+  <table>
+    <tr><th>模块</th><th>能力</th><th>状态</th></tr>
+    <tr><td>接入与整理</td><td>本地 Markdown 文件夹只读接入与增量同步；快速整理 + 深度整理（后台队列，可暂停）</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>笔记与关联</td><td>笔记库、主题页、相关笔记、待整理清单、去重合并建议</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>语音链路</td><td>录音 / 上传音频 → 带时间戳 ASR → 整理 → 原文回放；TTS 播报、单条朗读</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>其他输入</td><td>文字输入、图片上传与 OCR 整理</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>待办与问答</td><td>待办抽取与列表；QueryAgent 带引用问答，可跳回原音频时间点</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>回顾与产出</td><td>每日简报（TTS）、每周复盘、遗漏提醒、偶遇回顾、重复话题提示；ComposerAgent 只做每周复盘与主题总结</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>模型与设置</td><td>三条部署路线、五类能力、任务路由、本地模型管理、云用量、数据备份、热词词典、测试连接</td><td><span class="pill done">v1</span></td></tr>
+    <tr><td>其他</td><td>首次启动向导；导出 Markdown / Obsidian；本地自动备份</td><td><span class="pill done">v1</span></td></tr>
+  </table>
+
+  <h3>8.2 v1 不包含</h3>
+  <table>
+    <tr><th>项目</th><th>说明</th><th>状态</th></tr>
+    <tr><td>多用户、账号体系、多端同步</td><td>产品定位为单用户本地软件</td><td><span class="pill old">后续</span></td></tr>
+    <tr><td>手机端 / PWA、原生 App</td><td>阶段一先做桌面端</td><td><span class="pill old">后续</span></td></tr>
+    <tr><td>Word / PDF 导入</td><td>v1 只支持 Markdown / txt</td><td><span class="pill old">后续</span></td></tr>
+    <tr><td>实时语音对话</td><td>先做好「说 → 记 → 找 → 回顾」</td><td><span class="pill old">后续</span></td></tr>
+    <tr><td>通用待办与日历</td><td>只做从笔记抽取的待办</td><td><span class="pill old">后续</span></td></tr>
+    <tr><td>WebDAV 备份、MCP 对外集成</td><td>首版不联网，不对外提供工具接口</td><td><span class="pill old">后续</span></td></tr>
+    <tr><td>矛盾与过时信息检测</td><td>v1.1 及之后</td><td><span class="pill todo">v1.1+</span></td></tr>
+    <tr><td>翻译、说话人分离</td><td>后续版本</td><td><span class="pill old">后续</span></td></tr>
+  </table>
+</section>
+
+<section id="resilience">
+  <h2>9 · 降级与错误处理</h2>
+  <p class="lead">所有外部依赖都可失败，但本地功能必须继续工作；写操作必须可审批、可撤销、可核对。</p>
+  <table>
+    <tr><th>场景</th><th>行为</th></tr>
+    <tr><td>模型调用失败</td><td>按主选 → 本地兜底自动降级；本地也不可用时提示用户并保留待处理内容</td></tr>
+    <tr><td>云预算超限</td><td>停止云端调用，自动回退本地</td></tr>
+    <tr><td>外部服务不可用 / 未开启外发开关</td><td>云与远程能力显示不可用，本地功能不受影响</td></tr>
+    <tr><td>ASR 失败</td><td>保留原始音频并标记待重试，不丢输入</td></tr>
+    <tr><td>导入文件异常</td><td>编码、超长、格式不符的文件跳过并列入异常清单，不影响其余文件</td></tr>
+    <tr><td>Embedding 模型切换</td><td>提示并重建索引，重建完成前旧索引保持可用</td></tr>
+    <tr><td>写操作（合并、改写）</td><td>必须审批，可撤销；原 Markdown 文件只读不改</td></tr>
+  </table>
+  <div class="warn"><strong>隐私边界</strong>：外发开关默认关闭；关闭时云 API 与不在本机的自部署服务不可用，本机自部署视为本地。笔记默认只留在本机。</div>
+</section>
+
+<section id="testcases">
+  <h2>10 · 验收标准</h2>
+  <p class="lead">v1 验收标准共 8 条，全部通过才算达到可交付状态。</p>
+  <table>
+    <tr><th>编号</th><th>验收项</th><th>预期结果</th></tr>
+    <tr><td>TC-001</td><td>零配置本地闭环</td><td>不配置任何模型或 API，在无 GPU 的普通电脑上可完成：首次向导、导入 Markdown、快速整理、搜索、浏览笔记与主题</td></tr>
+    <tr><td>TC-002</td><td>原文件只读</td><td>原 Markdown 文件的路径、内容和修改时间在导入与整理后保持不变</td></tr>
+    <tr><td>TC-003</td><td>增量更新</td><td>能识别新增、修改、删除的 Markdown 文件</td></tr>
+    <tr><td>TC-004</td><td>语音回放</td><td>录音 → 带时间戳 ASR → 整理 → 回放时点击片段跳转与高亮可用，引用和待办可跳回时间点</td></tr>
+    <tr><td>TC-005</td><td>模型切换与兜底</td><td>接入云 API 或自部署后重任务可切换；外部服务失败或关闭外发开关时自动降级到本地</td></tr>
+    <tr><td>TC-006</td><td>预算保护</td><td>云 API 超出预算后停止调用并回退本地</td></tr>
+    <tr><td>TC-007</td><td>索引重建</td><td>切换 Embedding 模型会提示并重建索引，重建期间旧索引可用</td></tr>
+    <tr><td>TC-008</td><td>写操作守门</td><td>合并、改写等写操作需审批、可撤销，原文可核对</td></tr>
+  </table>
+</section>
+
+<section id="future">
+  <h2>11 · 后续版本</h2>
+  <p class="lead">v1 之后的候选能力，按版本分层。</p>
+  <table>
+    <tr><th>版本</th><th>内容</th></tr>
+    <tr><td><span class="pill old">v1.1</span></td><td>Word / PDF 导入；矛盾与过时信息检测；把合并 / 改写结果写回导出副本或指定目录；更完整的 Composer 产出（文章、邮件、会议纪要）</td></tr>
+    <tr><td><span class="pill old">后续</span></td><td>MCP 对外集成、移动端 / PWA、实时语音对话、翻译、说话人分离、WebDAV 同步、更多 provider 原生适配</td></tr>
+  </table>
+</section>
+
+<section id="changelog">
+  <h2>12 · 变更记录</h2>
+  <div class="note"><strong>2026-12-29 · v1</strong>：
+    <ul style="margin:8px 0 0 18px;line-height:1.8">
+      <li>基于 <code>docs/superpowers/specs/2026-12-29-shiyu-v1-product-design.md</code> 生成首版功能 HTML。</li>
+      <li>覆盖：产品定位、核心闭环、页面与功能、Agent 分工、数据与输入、模型层三条路线、模型与设置、v1 范围、降级策略、验收标准、后续版本。</li>
+    </ul>
+  </div>
+</section>
+
+<footer style="color:var(--muted);font-size:12.5px;margin-top:24px;border-top:1px solid var(--border);padding-top:14px">
+  拾语 v1 · 单机单用户本地运行 · 模型层三档切换 · 原 Markdown 只读接入 · 语音链路完整保留
+</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,1469 @@
+<title>拾语 · 语音第二大脑</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap">
+<style>
+/* ================================================================
+   拾语 · 语音第二大脑 — 桌面端产品演示（阶段一 · Web）
+   方向：编辑部工作台。骨白纸面、墨线分隔、普鲁士蓝点色、宋体标题。
+   ================================================================ */
+:root {
+  --bg: #e8e5dd;
+  --surface: #faf9f5;
+  --surface-2: #f2f0e9;
+  --ink: #1c1d19;
+  --ink-2: #56584e;
+  --ink-3: #8a8c80;
+  --line: #dfdcd1;
+  --line-2: #c9c5b7;
+  --accent: #2c4c73;
+  --accent-ink: #1d3552;
+  --accent-soft: #e3e9f0;
+  --on-accent: #ffffff;
+  --amber: #9a641d;
+  --amber-soft: #f2e8d5;
+  --red: #9b3c32;
+  --red-soft: #f3e4e0;
+  --ok: #2b6a4c;
+  --ok-soft: #dfece3;
+  --frame-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 24px 60px -32px rgba(28, 29, 25, .35), 0 2px 6px rgba(28, 29, 25, .08);
+  --font-display: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  --font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f0c;
+    --surface: #161814;
+    --surface-2: #1c1f1a;
+    --ink: #e8e8e0;
+    --ink-2: #a7a99d;
+    --ink-3: #7b7d72;
+    --line: #292c25;
+    --line-2: #3b3f36;
+    --accent: #86a9d2;
+    --accent-ink: #b3cbe6;
+    --accent-soft: #1b2a3a;
+    --on-accent: #0b1622;
+    --amber: #d8a465;
+    --amber-soft: #2e2514;
+    --red: #de8d82;
+    --red-soft: #301a16;
+    --ok: #7cc59f;
+    --ok-soft: #17301f;
+    --frame-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 60px -32px rgba(0, 0, 0, .8), 0 2px 6px rgba(0, 0, 0, .4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f0c;
+  --surface: #161814;
+  --surface-2: #1c1f1a;
+  --ink: #e8e8e0;
+  --ink-2: #a7a99d;
+  --ink-3: #7b7d72;
+  --line: #292c25;
+  --line-2: #3b3f36;
+  --accent: #86a9d2;
+  --accent-ink: #b3cbe6;
+  --accent-soft: #1b2a3a;
+  --on-accent: #0b1622;
+  --amber: #d8a465;
+  --amber-soft: #2e2514;
+  --red: #de8d82;
+  --red-soft: #301a16;
+  --ok: #7cc59f;
+  --ok-soft: #17301f;
+  --frame-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 60px -32px rgba(0, 0, 0, .8), 0 2px 6px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.62;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; padding: 0; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+::selection { background: var(--accent-soft); }
+
+/* ---------- 外框 ---------- */
+.app {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+  min-height: calc(100vh - 60px);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  box-shadow: var(--frame-shadow);
+  overflow: clip;
+}
+.side {
+  background: var(--surface-2);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand {
+  display: flex; align-items: center; gap: 9px;
+  padding: 16px 16px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.mark { width: 26px; height: 26px; border-radius: 7px; background: var(--ink); display: flex; align-items: center; justify-content: center; gap: 2px; flex: none; }
+.mark i { display: block; width: 2.5px; border-radius: 1px; background: var(--surface); }
+.mark i:nth-child(1) { height: 7px; }
+.mark i:nth-child(2) { height: 13px; }
+.mark i:nth-child(3) { height: 9px; }
+.mark i:nth-child(4) { height: 5px; }
+.brand-name { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: .06em; line-height: 1.1; }
+.brand-sub { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-3); letter-spacing: .08em; margin-top: 2px; }
+
+.side-nav { padding: 14px 8px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.nav-group { display: flex; flex-direction: column; gap: 1px; }
+.nav-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--ink-3); padding: 0 9px 5px; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 9px; border-radius: 5px; text-align: left;
+  font-size: 13px; color: var(--ink-2);
+  border-left: 2px solid transparent;
+}
+.nav-item:hover { background: var(--line); color: var(--ink); }
+.nav-item.is-active { color: var(--ink); background: var(--surface); border-left-color: var(--accent); font-weight: 500; }
+.nav-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+
+.side-foot { padding: 12px 16px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.svc { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.svc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+.svc-note { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-3); line-height: 1.5; }
+
+/* ---------- 工作区 ---------- */
+.workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.topbar h1 { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: .06em; }
+.topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cmd {
+  display: flex; align-items: center; gap: 24px;
+  font-size: 12px; color: var(--ink-3);
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px; background: var(--surface-2);
+  white-space: nowrap;
+}
+.cmd kbd { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 3px; padding: 0 4px; background: var(--surface); }
+.mode-pill { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 20px; padding: 2px 9px; white-space: nowrap; }
+.content { padding: 20px 22px 28px; min-width: 0; }
+.view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* ---------- 通用 ---------- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.panel-head h2 { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; letter-spacing: .03em; }
+.link { font-size: 11.5px; color: var(--accent); white-space: nowrap; }
+.link:hover { text-decoration: underline; }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--ink-3); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 12.5px; padding: 5px 11px; border-radius: 5px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.btn-text { border-color: transparent; color: var(--ink-2); padding-inline: 8px; }
+.btn-text:hover { background: var(--surface-2); border-color: transparent; color: var(--ink); }
+.kicker { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; color: var(--ink-3); }
+.rule { height: 1px; background: var(--line); border: none; margin: 0; }
+
+/* 类型色点 */
+.type { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; color: var(--ink-2); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.type::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.type.t-todo::before { background: var(--amber); }
+.type.t-image::before { background: var(--accent); }
+.type.t-meet::before { background: var(--ok); }
+.type.t-journal::before { background: var(--ink-3); }
+.type.t-idea::before { background: var(--accent); }
+
+/* ---------- 工作台 ---------- */
+.composer { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; transition: border-color .15s ease; }
+.composer:focus-within { border-color: var(--accent); }
+.composer textarea {
+  display: block; width: 100%; border: none; outline: none; resize: none; background: transparent;
+  padding: 13px 16px 6px; font-size: 14px; line-height: 1.6; color: var(--ink);
+  min-height: 58px;
+}
+.composer textarea::placeholder { color: var(--ink-3); }
+.composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 10px 10px 12px; }
+.composer-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.btn-rec {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--ink); color: var(--surface); font-weight: 500; font-size: 12.5px;
+  padding: 6px 13px; border-radius: 6px;
+}
+.btn-rec:hover { background: var(--accent-ink); }
+.btn-rec .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #d97869; }
+.composer-hint { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); letter-spacing: .02em; }
+
+.home-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.recent-list { display: flex; flex-direction: column; }
+.recent-row {
+  display: block; width: 100%; text-align: left;
+  padding: 11px 14px; border-top: 1px solid var(--line);
+}
+.recent-row:first-child { border-top: none; }
+.recent-row:hover { background: var(--surface-2); }
+.recent-top { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.recent-top time { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+.recent-title { font-family: var(--font-display); font-size: 14px; font-weight: 600; display: block; line-height: 1.4; }
+.recent-sum { font-size: 12.5px; color: var(--ink-2); display: block; margin-top: 1px; }
+.recent-meta { display: flex; gap: 10px; margin-top: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+
+.brief-mini { padding: 12px 14px; }
+.brief-sound { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+.play-btn {
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--on-accent);
+}
+.play-btn:hover { background: var(--accent-ink); }
+.play-btn .ico-play { width: 0; height: 0; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; margin-left: 2px; }
+.play-btn .ico-pause { display: none; width: 8px; height: 10px; border-left: 2.5px solid currentColor; border-right: 2.5px solid currentColor; }
+.play-btn[aria-pressed="true"] .ico-play { display: none; }
+.play-btn[aria-pressed="true"] .ico-pause { display: block; }
+.wave { display: flex; align-items: center; gap: 2px; height: 20px; flex: 1; min-width: 60px; }
+.wave i { display: block; width: 2.5px; border-radius: 1px; background: var(--line-2); height: 32%; }
+.wave i:nth-child(3n) { height: 72%; }
+.wave i:nth-child(3n+1) { height: 46%; }
+.wave i:nth-child(4n) { height: 96%; }
+.wave i:nth-child(5n) { height: 20%; }
+.is-playing .wave i { background: var(--accent); animation: wf .9s ease-in-out infinite alternate; }
+.is-playing .wave i:nth-child(2n) { animation-delay: .15s; }
+.is-playing .wave i:nth-child(3n) { animation-delay: .3s; }
+@keyframes wf { from { opacity: .3; } to { opacity: 1; } }
+.brief-time { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); white-space: nowrap; }
+.brief-points { list-style: none; padding: 0; margin-top: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--ink-2); }
+.brief-points li { display: flex; gap: 7px; align-items: baseline; }
+.brief-points li::before { content: "—"; color: var(--ink-3); flex: none; font-family: var(--font-mono); font-size: 10px; }
+
+.todo-body-list { list-style: none; padding: 4px 14px 10px; display: flex; flex-direction: column; }
+.todo-item { display: flex; gap: 9px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.todo-item:first-child { border-top: none; }
+.todo-item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.todo-box {
+  width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--line-2);
+  flex: none; margin-top: 3px; display: inline-flex; align-items: center; justify-content: center;
+}
+.todo-item input:checked + .todo-box { background: var(--accent); border-color: var(--accent); }
+.todo-item input:checked + .todo-box::after { content: ""; width: 6px; height: 3px; border-left: 1.5px solid var(--on-accent); border-bottom: 1.5px solid var(--on-accent); transform: rotate(-45deg) translateY(-1px); }
+.todo-item input:focus-visible + .todo-box { outline: 2px solid var(--accent); outline-offset: 2px; }
+.todo-item input:checked ~ .todo-main .todo-text { text-decoration: line-through; color: var(--ink-3); }
+.todo-main { min-width: 0; flex: 1; }
+.todo-text { display: block; font-size: 12.5px; line-height: 1.45; }
+.todo-src { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+.due { font-family: var(--font-mono); font-size: 10px; padding: 0 5px; border-radius: 3px; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+.due.over { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.due.soon { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+
+.feed { list-style: none; padding: 4px 14px 8px; display: flex; flex-direction: column; }
+.feed li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+.feed li:first-child { border-top: none; }
+.who { font-family: var(--font-mono); font-size: 10px; color: var(--accent-ink); padding-top: 1px; }
+
+/* ---------- 笔记库（主从布局） ---------- */
+.notes-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 14px; align-items: start; }
+.note-index { display: flex; flex-direction: column; overflow: hidden; }
+.index-head { padding: 9px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.mini-search {
+  width: 100%; border: 1px solid var(--line); background: var(--surface-2); border-radius: 5px;
+  padding: 5px 9px; font-size: 12px; outline: none;
+}
+.mini-search:focus { border-color: var(--accent); background: var(--surface); }
+.mini-search::placeholder { color: var(--ink-3); }
+.filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.filter { font-size: 11px; padding: 2px 8px; border-radius: 3px; color: var(--ink-2); border: 1px solid transparent; }
+.filter:hover { background: var(--surface-2); }
+.filter.is-active { background: var(--ink); color: var(--surface); }
+.index-rows { display: flex; flex-direction: column; max-height: 640px; overflow-y: auto; }
+.index-row {
+  display: block; width: 100%; text-align: left; padding: 9px 12px;
+  border-top: 1px solid var(--line); border-left: 2px solid transparent;
+}
+.index-row:first-child { border-top: none; }
+.index-row:hover { background: var(--surface-2); }
+.index-row.is-active { background: var(--accent-soft); border-left-color: var(--accent); }
+.index-row-top { display: flex; align-items: center; gap: 8px; }
+.index-row-top time { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); white-space: nowrap; }
+.index-title { display: block; font-family: var(--font-display); font-size: 13.5px; font-weight: 600; line-height: 1.4; margin-top: 2px; }
+.index-sum { display: block; font-size: 11.5px; color: var(--ink-2); line-height: 1.5; margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.reader { padding: 20px 24px 18px; }
+.detail-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.detail-title { font-family: var(--font-display); font-size: clamp(20px, 2.4vw, 26px); font-weight: 700; line-height: 1.3; letter-spacing: .01em; margin-top: 7px; text-wrap: balance; }
+.detail-lead { font-size: 14px; color: var(--ink-2); margin-top: 6px; max-width: 62ch; }
+.audio-bar { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 7px 11px; margin-top: 14px; }
+.detail-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.detail-block h3 { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; color: var(--ink-3); margin-bottom: 7px; text-transform: uppercase; }
+.body-copy { font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.body-copy ul { padding-left: 17px; display: flex; flex-direction: column; gap: 3px; }
+.body-copy li::marker { color: var(--accent); font-size: 10px; }
+.todo-inline { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.todo-inline li { display: flex; align-items: baseline; gap: 7px; font-size: 13px; flex-wrap: wrap; }
+.todo-inline li::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); flex: none; transform: translateY(-2px); }
+details.transcript { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.transcript summary { list-style: none; cursor: pointer; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+details.transcript summary::-webkit-details-marker { display: none; }
+details.transcript summary::before { content: "+"; font-size: 12px; }
+details.transcript[open] summary::before { content: "−"; }
+.transcript-body { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+.seg { display: flex; gap: 10px; font-size: 12.5px; }
+.seg time { font-family: var(--font-mono); font-size: 10px; color: var(--accent-ink); background: var(--accent-soft); padding: 0 5px; border-radius: 3px; height: fit-content; white-space: nowrap; margin-top: 2px; }
+.seg p { color: var(--ink-2); }
+.tag-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 3px; padding: 1px 6px; background: var(--surface-2); }
+.related-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.related-link { font-size: 11.5px; color: var(--ink-2); border: 1px dashed var(--line-2); border-radius: 4px; padding: 3px 8px; }
+.related-link:hover { border-color: var(--accent); color: var(--ink); }
+.agent-note { margin-top: 16px; display: flex; gap: 9px; align-items: flex-start; border-left: 2px solid var(--accent); background: var(--accent-soft); padding: 8px 11px; border-radius: 0 5px 5px 0; font-size: 12px; color: var(--ink-2); }
+.agent-note .who { color: var(--accent-ink); flex: none; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
+
+/* ---------- 待办 / 问答 / 简报 ---------- */
+.page-title { font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.3; }
+.page-sub { font-size: 12.5px; color: var(--ink-2); }
+.todo-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.todo-group .panel-head { padding: 9px 13px; }
+.todo-group .todo-body-list { padding: 2px 13px 8px; }
+.count-note { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+
+.ask-shell { display: flex; flex-direction: column; gap: 16px; max-width: 820px; }
+.ask-thread { display: flex; flex-direction: column; gap: 13px; }
+.bubble-user { align-self: flex-end; max-width: 82%; background: var(--ink); color: var(--surface); padding: 8px 13px; border-radius: 10px 10px 3px 10px; font-size: 13.5px; }
+.agent-turn { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.trace { border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2); }
+.trace summary { cursor: pointer; padding: 6px 10px; list-style: none; display: flex; gap: 6px; align-items: center; }
+.trace summary::-webkit-details-marker { display: none; }
+.trace summary::before { content: "+"; color: var(--ink-3); }
+.trace[open] summary::before { content: "−"; }
+.trace ol { margin: 0; padding: 0 10px 8px 26px; display: flex; flex-direction: column; gap: 3px; }
+.agent-answer { border: 1px solid var(--line); border-radius: 7px; padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.agent-answer ul { padding-left: 17px; display: flex; flex-direction: column; gap: 3px; }
+.cite { display: inline-block; font-family: var(--font-mono); font-size: 10px; color: var(--accent-ink); background: var(--accent-soft); padding: 0 4px; border-radius: 3px; margin-left: 3px; white-space: nowrap; }
+.answer-src { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.src-card { font-size: 11.5px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.src-card:hover { border-color: var(--accent); color: var(--ink); }
+.ask-form { display: flex; gap: 7px; }
+.ask-form input { flex: 1; min-width: 0; border: 1px solid var(--line-2); background: var(--surface); border-radius: 6px; padding: 8px 11px; font-size: 13.5px; outline: none; }
+.ask-form input:focus { border-color: var(--accent); }
+.ask-form input::placeholder { color: var(--ink-3); }
+
+.brief-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.brief-panel { padding: 16px 18px; }
+.brief-panel h2 { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.brief-sub { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); margin-top: 2px; }
+.brief-sections { display: flex; flex-direction: column; gap: 11px; margin-top: 14px; }
+.brief-sections h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; margin-bottom: 3px; }
+.brief-sections p, .brief-sections li { font-size: 12.5px; color: var(--ink-2); }
+.brief-sections ul { padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.schedule-list { list-style: none; padding: 4px 14px 8px; display: flex; flex-direction: column; }
+.schedule-list li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.schedule-list li:first-child { border-top: none; }
+.schedule-list .mono { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+
+/* ---------- 模型设置 ---------- */
+.settings-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.model-rows { padding: 0 16px; }
+.model-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); }
+.model-row:first-child { border-top: none; }
+.model-info { min-width: 0; flex: 1 1 260px; }
+.model-name { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.model-state { font-family: var(--font-mono); font-size: 9.5px; font-weight: 400; padding: 1px 6px; border-radius: 3px; background: var(--accent-soft); color: var(--accent-ink); }
+.model-state.cloud { background: var(--amber-soft); color: var(--amber); }
+.model-desc { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.55; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 5px; padding: 2px; background: var(--surface-2); gap: 1px; flex: none; }
+.seg button { padding: 2px 9px; border-radius: 3px; font-size: 11.5px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.set-list { list-style: none; padding: 4px 14px 10px; display: flex; flex-direction: column; }
+.set-list li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.set-list li:first-child { border-top: none; }
+.set-list .k { color: var(--ink-3); white-space: nowrap; font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; }
+.set-list .v { color: var(--ink-2); text-align: right; }
+.usage { padding: 2px 14px 13px; }
+.usage-bar { height: 4px; border-radius: 9px; background: var(--surface-2); overflow: hidden; margin: 6px 0 6px; }
+.usage-bar i { display: block; height: 100%; width: 12%; background: var(--accent); border-radius: 9px; }
+.usage-note { font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
+
+/* ---------- 产品全景 ---------- */
+.about-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.agent-card { padding: 14px 16px; }
+.agent-card h3 { font-family: var(--font-display); font-size: 14px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.agent-role { font-family: var(--font-mono); font-size: 10px; font-weight: 400; color: var(--ink-3); letter-spacing: .04em; }
+.agent-card p { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.agent-card ul { margin: 7px 0 0; padding-left: 15px; font-size: 12px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.road-col { padding: 12px 14px; }
+.road-col h3 { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--accent-ink); letter-spacing: .06em; margin-bottom: 6px; }
+.road-col ul { padding-left: 15px; font-size: 12px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.tech-line { display: flex; gap: 5px; flex-wrap: wrap; }
+.tech-line .tag { font-size: 10.5px; }
+.about-foot { font-size: 12px; color: var(--ink-2); line-height: 1.7; }
+
+/* ---------- 响应式（基础兜底，阶段一以桌面为主） ---------- */
+@media (max-width: 980px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { border-right: none; border-bottom: 1px solid var(--line); }
+  .side-nav { flex-direction: row; flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; }
+  .nav-group { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; }
+  .nav-label { padding: 0 6px 0 0; }
+  .side-foot { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 14px; }
+  .home-grid, .brief-grid, .settings-grid, .about-grid { grid-template-columns: minmax(0, 1fr); }
+  .notes-layout { grid-template-columns: minmax(0, 1fr); }
+  .index-rows { max-height: 280px; }
+  .todo-groups { grid-template-columns: minmax(0, 1fr); }
+  .roadmap { grid-template-columns: minmax(0, 1fr); }
+  .cmd { display: none; }
+}
+@media (max-width: 520px) {
+  body { padding-inline: max(12px, env(safe-area-inset-left, 0px)); }
+  .content { padding: 14px 14px 22px; }
+  .topbar { padding: 11px 14px; }
+  .reader { padding: 16px 14px; }
+  .actions .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div>
+        <div class="brand-name">拾语</div>
+        <div class="brand-sub">SHIYU · 工作名</div>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="主导航">
+      <div class="nav-group">
+        <span class="nav-label">工作台</span>
+        <button class="nav-item is-active" data-view="home">工作台</button>
+        <button class="nav-item" data-view="notes">笔记库 <span class="nav-count">6</span></button>
+        <button class="nav-item" data-view="todos">待办 <span class="nav-count">3</span></button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">智能</span>
+        <button class="nav-item" data-view="ask">问答</button>
+        <button class="nav-item" data-view="brief">简报</button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">系统</span>
+        <button class="nav-item" data-view="models">模型与设置</button>
+        <button class="nav-item" data-view="about">产品全景</button>
+      </div>
+    </nav>
+
+    <div class="side-foot">
+      <div class="svc"><span class="svc-dot"></span>本地服务 · 127.0.0.1:8787</div>
+      <div class="svc-note">静态演示 · 示例数据</div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <h1 id="top-title">工作台</h1>
+      <div class="topbar-right">
+        <div class="cmd" aria-hidden="true"><span>搜索笔记、提问</span><kbd>⌘K</kbd></div>
+        <span class="mode-pill">混合模式 · ASR/TTS 本地</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== 工作台 ==================== -->
+      <section class="view" id="view-home" aria-label="工作台">
+        <div class="composer">
+          <textarea rows="2" placeholder="说点什么，或者直接打字……" aria-label="快速记录"></textarea>
+          <div class="composer-bar">
+            <div class="composer-actions">
+              <button class="btn-rec" type="button"><span class="rec-dot" aria-hidden="true"></span>开始录音</button>
+              <button class="btn btn-text" type="button">上传图片</button>
+              <button class="btn btn-text" type="button">上传音频</button>
+              <button class="btn btn-text" type="button">选择模板：随手记</button>
+            </div>
+            <span class="composer-hint">语音 / 文字 / 图片 — 自动整理，原文保留</span>
+          </div>
+        </div>
+
+        <div class="home-grid">
+          <div class="col">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>最近笔记</h2>
+                <button class="link" type="button" data-view="notes">全部 6 条 →</button>
+              </div>
+              <div class="recent-list">
+                <button class="recent-row" type="button" data-open="1">
+                  <span class="recent-top"><span class="type t-idea">想法</span><time>今天 14:14</time></span>
+                  <span class="recent-title">下周上线前的风险点</span>
+                  <span class="recent-sum">支付回调重试还没验证，灰度名单未定，周五前确认。</span>
+                  <span class="recent-meta"><span>语音 0:42</span><span>2 个待办</span><span>关联 1 条</span></span>
+                </button>
+                <button class="recent-row" type="button" data-open="2">
+                  <span class="recent-top"><span class="type t-image">图片</span><time>今天 11:02</time></span>
+                  <span class="recent-title">白板：发布节奏脑图</span>
+                  <span class="recent-sum">OCR 识别 14 个节点：提测 → 灰度 → 全量 → 复盘。</span>
+                  <span class="recent-meta"><span>图片 1 张</span><span>OCR</span></span>
+                </button>
+                <button class="recent-row" type="button" data-open="3">
+                  <span class="recent-top"><span class="type t-todo">待办</span><time>昨天 18:30</time></span>
+                  <span class="recent-title">和法务确认隐私条款</span>
+                  <span class="recent-sum">周四前把新版隐私条款发给法务，顺便确认数据留存说明。</span>
+                  <span class="recent-meta"><span>语音 0:28</span><span>1 个待办 · 已逾期</span></span>
+                </button>
+                <button class="recent-row" type="button" data-open="4">
+                  <span class="recent-top"><span class="type">灵感</span><time>昨天 09:12</time></span>
+                  <span class="recent-title">关于增长想法的碎碎念</span>
+                  <span class="recent-sum">先把模板分享做起来，比投放便宜；可以试试小红书长图。</span>
+                  <span class="recent-meta"><span>语音 1:05</span><span>打字补充</span></span>
+                </button>
+                <button class="recent-row" type="button" data-open="5">
+                  <span class="recent-top"><span class="type t-meet">会议</span><time>上周五 16:40</time></span>
+                  <span class="recent-title">11 月发布复盘</span>
+                  <span class="recent-sum">文案排期容易拖，下次提前一天冻结；支付回调是上次遗留问题。</span>
+                  <span class="recent-meta"><span>语音 12:30</span><span>2 个待办</span></span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="panel brief-mini" id="home-brief">
+              <div class="kicker">今日简报 · 12 月 29 日</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;">
+                <div style="font-family:var(--font-display);font-size:14px;font-weight:600;">昨日回顾，今日待办</div>
+                <span class="brief-time">1 分 08 秒</span>
+              </div>
+              <div class="brief-sound">
+                <button class="play-btn" type="button" aria-pressed="false" aria-label="播放今日简报">
+                  <span class="ico-play" aria-hidden="true"></span><span class="ico-pause" aria-hidden="true"></span>
+                </button>
+                <div class="wave" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+                <span class="brief-time">TTS 本地</span>
+              </div>
+              <ul class="brief-points">
+                <li>昨日新增 3 条，其中 1 条图片已 OCR</li>
+                <li>今日待办 2 项，1 项已逾期</li>
+                <li>「支付回调」连续两周出现，建议今天处理</li>
+              </ul>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>今日待办</h2>
+                <button class="link" type="button" data-view="todos">全部 →</button>
+              </div>
+              <ul class="todo-body-list">
+                <li class="todo-item">
+                  <label style="display:flex;gap:9px;align-items:flex-start;width:100%;cursor:pointer;">
+                    <input type="checkbox" checked>
+                    <span class="todo-box" aria-hidden="true"></span>
+                    <span class="todo-main">
+                      <span class="todo-text">验证支付回调重试逻辑</span>
+                      <span class="todo-src">来自「下周上线前的风险点」<span class="due soon">今天</span></span>
+                    </span>
+                  </label>
+                </li>
+                <li class="todo-item">
+                  <label style="display:flex;gap:9px;align-items:flex-start;width:100%;cursor:pointer;">
+                    <input type="checkbox">
+                    <span class="todo-box" aria-hidden="true"></span>
+                    <span class="todo-main">
+                      <span class="todo-text">周五前找产品确认灰度名单</span>
+                      <span class="todo-src">来自「下周上线前的风险点」<span class="due">周五</span></span>
+                    </span>
+                  </label>
+                </li>
+                <li class="todo-item">
+                  <label style="display:flex;gap:9px;align-items:flex-start;width:100%;cursor:pointer;">
+                    <input type="checkbox">
+                    <span class="todo-box" aria-hidden="true"></span>
+                    <span class="todo-main">
+                      <span class="todo-text">把隐私条款发给法务</span>
+                      <span class="todo-src">来自「和法务确认隐私条款」<span class="due over">逾期 1 天</span></span>
+                    </span>
+                  </label>
+                </li>
+              </ul>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h2>Agent 动态</h2></div>
+              <ul class="feed">
+                <li><span class="who">Librarian</span><span>更新主题页「上线」：新增 2 条，合并 1 条重复</span></li>
+                <li><span class="who">Capture</span><span>为「风险点」关联了旧笔记「11 月发布复盘」</span></li>
+                <li><span class="who">Proactive</span><span>「支付回调」在 3 条笔记里出现，已标记跟进</span></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 笔记库 ==================== -->
+      <section class="view" id="view-notes" hidden aria-label="笔记库">
+        <div class="notes-layout">
+          <aside class="panel note-index">
+            <div class="index-head">
+              <input class="mini-search" id="note-search" type="search" placeholder="筛选标题或内容…" aria-label="筛选笔记">
+              <div class="filters" role="group" aria-label="类型筛选">
+                <button class="filter is-active" type="button">全部</button>
+                <button class="filter" type="button">想法</button>
+                <button class="filter" type="button">待办</button>
+                <button class="filter" type="button">会议</button>
+                <button class="filter" type="button">日记</button>
+                <button class="filter" type="button">图片</button>
+              </div>
+            </div>
+            <div class="index-rows" id="index-rows">
+              <button class="index-row is-active" type="button" data-note="1">
+                <span class="index-row-top"><span class="type t-idea">想法</span><time>今天 14:14</time></span>
+                <span class="index-title">下周上线前的风险点</span>
+                <span class="index-sum">支付回调重试未验证；灰度名单周五前确认；周四前把隐私条款发法务。</span>
+              </button>
+              <button class="index-row" type="button" data-note="2">
+                <span class="index-row-top"><span class="type t-image">图片</span><time>今天 11:02</time></span>
+                <span class="index-title">白板：发布节奏脑图</span>
+                <span class="index-sum">OCR 识别 14 个节点：提测 → 灰度 → 全量 → 复盘。</span>
+              </button>
+              <button class="index-row" type="button" data-note="3">
+                <span class="index-row-top"><span class="type t-todo">待办</span><time>昨天 18:30</time></span>
+                <span class="index-title">和法务确认隐私条款</span>
+                <span class="index-sum">周四前把新版隐私条款发给法务，顺便确认数据留存说明。</span>
+              </button>
+              <button class="index-row" type="button" data-note="4">
+                <span class="index-row-top"><span class="type">灵感</span><time>昨天 09:12</time></span>
+                <span class="index-title">关于增长想法的碎碎念</span>
+                <span class="index-sum">先把模板分享做起来，比投放便宜；可以试试小红书长图。</span>
+              </button>
+              <button class="index-row" type="button" data-note="5">
+                <span class="index-row-top"><span class="type t-meet">会议</span><time>上周五 16:40</time></span>
+                <span class="index-title">11 月发布复盘</span>
+                <span class="index-sum">文案排期容易拖，下次提前一天冻结；支付回调是上次遗留问题。</span>
+              </button>
+              <button class="index-row" type="button" data-note="6">
+                <span class="index-row-top"><span class="type t-journal">日记</span><time>12-14 22:05</time></span>
+                <span class="index-title">读书笔记：深度工作</span>
+                <span class="index-sum">把碎片想法集中到固定时段处理，比随时回复更省力。</span>
+              </button>
+            </div>
+          </aside>
+
+          <div class="panel reader">
+            <!-- 笔记 1 -->
+            <article class="note-detail" data-detail="1">
+              <div class="detail-meta"><span class="type t-idea">想法</span><span>2026-12-29 14:14</span><span>语音 0:42</span><span>来源：语音</span></div>
+              <h2 class="detail-title">下周上线前的风险点</h2>
+              <p class="detail-lead">上线前有两个待确认风险：支付回调重试未验证、灰度名单未定；另外周四前要把隐私条款发给法务。</p>
+              <div class="audio-bar">
+                <button class="play-btn" type="button" aria-pressed="false" aria-label="播放原音频">
+                  <span class="ico-play" aria-hidden="true"></span><span class="ico-pause" aria-hidden="true"></span>
+                </button>
+                <div class="wave" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+                <span class="brief-time">0:00 / 0:42</span>
+              </div>
+
+              <div class="detail-block">
+                <h3>整理正文</h3>
+                <div class="body-copy">
+                  <ul>
+                    <li>支付回调的重试逻辑还没在预发验证过，明天让后端看一下。</li>
+                    <li>灰度名单产品那边还没定，周五之前要确认。</li>
+                    <li>周四前把新版隐私条款发给法务。</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="detail-block">
+                <h3>抽取的待办 · 2</h3>
+                <ul class="todo-inline">
+                  <li><span>验证支付回调重试逻辑</span><span class="due soon">明天</span></li>
+                  <li><span>周五前找产品确认灰度名单</span><span class="due">周五</span></li>
+                </ul>
+              </div>
+
+              <details class="transcript">
+                <summary>原始转写 · 4 段 · ASR: SenseVoice-Small</summary>
+                <div class="transcript-body">
+                  <div class="seg"><time>0:00</time><p>就是下周要上线嘛，有两个风险点我想记一下。</p></div>
+                  <div class="seg"><time>0:07</time><p>第一个是支付回调那块，重试逻辑还没有在预发验证过，明天得让后端看一下。</p></div>
+                  <div class="seg"><time>0:19</time><p>第二是灰度的名单，产品那边还没定，周五之前要确认。</p></div>
+                  <div class="seg"><time>0:31</time><p>哦对，提醒我周四前把隐私条款发给法务。</p></div>
+                </div>
+              </details>
+
+              <div class="detail-block">
+                <h3>标签与关联</h3>
+                <div class="tag-row"><span class="tag">上线</span><span class="tag">风险</span><span class="tag">支付</span><span class="tag">法务</span></div>
+                <div class="related-list">
+                  <button class="related-link" type="button" data-note="5">↗ 11 月发布复盘 · 相似 0.82</button>
+                  <button class="related-link" type="button" data-note="2">↗ 白板：发布节奏脑图</button>
+                </div>
+              </div>
+
+              <div class="agent-note">
+                <span class="who">CaptureAgent</span>
+                <span>由语音自动整理：识别到 2 个待办已加入列表，并关联 1 条旧笔记。整理结果可展开原始转写核对。</span>
+              </div>
+              <div class="actions">
+                <button class="btn" type="button">重新整理</button>
+                <button class="btn" type="button">朗读</button>
+                <button class="btn" type="button">导出 Markdown</button>
+                <button class="btn btn-text" type="button">删除</button>
+              </div>
+            </article>
+
+            <!-- 笔记 2 -->
+            <article class="note-detail" data-detail="2" hidden>
+              <div class="detail-meta"><span class="type t-image">图片</span><span>2026-12-29 11:02</span><span>附件 1 张</span><span>来源：拍照</span></div>
+              <h2 class="detail-title">白板：发布节奏脑图</h2>
+              <p class="detail-lead">白板照片经本地 OCR 识别出 14 个节点，主流程为：提测 → 灰度 → 全量 → 复盘。</p>
+              <div style="margin-top:14px;border:1px solid var(--line);border-radius:7px;overflow:hidden;">
+                <svg viewBox="0 0 720 220" width="100%" height="auto" role="img" aria-label="白板脑图附件示意">
+                  <rect x="0" y="0" width="720" height="220" fill="var(--surface-2)"/>
+                  <rect x="30" y="30" width="130" height="46" rx="4" fill="var(--surface)" stroke="var(--line-2)"/>
+                  <text x="95" y="58" text-anchor="middle" font-size="13" fill="var(--ink-2)" font-family="Noto Sans SC, sans-serif">提测 12/31</text>
+                  <rect x="200" y="30" width="130" height="46" rx="4" fill="var(--surface)" stroke="var(--line-2)"/>
+                  <text x="265" y="58" text-anchor="middle" font-size="13" fill="var(--ink-2)" font-family="Noto Sans SC, sans-serif">灰度 1/3 · 10%</text>
+                  <rect x="370" y="30" width="130" height="46" rx="4" fill="var(--surface)" stroke="var(--line-2)"/>
+                  <text x="435" y="58" text-anchor="middle" font-size="13" fill="var(--ink-2)" font-family="Noto Sans SC, sans-serif">全量 1/5</text>
+                  <rect x="540" y="30" width="150" height="46" rx="4" fill="var(--surface)" stroke="var(--line-2)"/>
+                  <text x="615" y="58" text-anchor="middle" font-size="13" fill="var(--ink-2)" font-family="Noto Sans SC, sans-serif">复盘 1/8</text>
+                  <path d="M160 53 H200 M330 53 H370 M500 53 H540" stroke="var(--line-2)" stroke-width="1.5" fill="none"/>
+                  <path d="M265 76 V110 H180 V130" stroke="var(--line-2)" stroke-width="1.5" fill="none"/>
+                  <path d="M435 76 V110 H520 V130" stroke="var(--line-2)" stroke-width="1.5" fill="none"/>
+                  <rect x="100" y="130" width="160" height="44" rx="4" fill="var(--red-soft)" stroke="none"/>
+                  <text x="180" y="157" text-anchor="middle" font-size="12.5" fill="var(--red)" font-family="Noto Sans SC, sans-serif">风险：支付回调</text>
+                  <rect x="440" y="130" width="160" height="44" rx="4" fill="var(--amber-soft)" stroke="none"/>
+                  <text x="520" y="157" text-anchor="middle" font-size="12.5" fill="var(--amber)" font-family="Noto Sans SC, sans-serif">风险：文案排期</text>
+                </svg>
+              </div>
+              <div class="detail-block">
+                <h3>OCR 识别内容</h3>
+                <div class="body-copy">
+                  <ul>
+                    <li>主流程：提测（12/31）→ 灰度 10%（1/3）→ 全量（1/5）→ 复盘（1/8）。</li>
+                    <li>白板上标注了两个风险：支付回调、文案排期。</li>
+                    <li>角落有手写备注「灰度名单待产品确认」。</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="detail-block">
+                <h3>标签</h3>
+                <div class="tag-row"><span class="tag">发布节奏</span><span class="tag">上线</span><span class="tag">白板</span></div>
+              </div>
+              <div class="agent-note">
+                <span class="who">CaptureAgent</span>
+                <span>图片先由本地 RapidOCR 抽出文字，再由 LLM 整理成节点与风险；原图保留，可随时重新识别。</span>
+              </div>
+              <div class="actions">
+                <button class="btn" type="button">重新识别</button>
+                <button class="btn" type="button">查看原图</button>
+                <button class="btn" type="button">导出 Markdown</button>
+              </div>
+            </article>
+
+            <!-- 笔记 3 -->
+            <article class="note-detail" data-detail="3" hidden>
+              <div class="detail-meta"><span class="type t-todo">待办</span><span>2026-12-28 18:30</span><span>语音 0:28</span><span>来源：语音</span></div>
+              <h2 class="detail-title">和法务确认隐私条款</h2>
+              <p class="detail-lead">周四前把新版隐私条款发给法务，并确认数据留存说明的措辞。</p>
+              <div class="detail-block">
+                <h3>整理正文</h3>
+                <div class="body-copy"><p>上线前需要把新版隐私条款发法务走一遍，重点确认「本地数据留存说明」那一段的措辞。原定周四前发出。</p></div>
+              </div>
+              <div class="detail-block">
+                <h3>抽取的待办 · 1</h3>
+                <ul class="todo-inline"><li><span>把隐私条款发给法务</span><span class="due over">已逾期 1 天</span></li></ul>
+              </div>
+              <details class="transcript">
+                <summary>原始转写 · 2 段 · ASR: SenseVoice-Small</summary>
+                <div class="transcript-body">
+                  <div class="seg"><time>0:00</time><p>周四之前得把新版隐私条款发给法务看一下。</p></div>
+                  <div class="seg"><time>0:09</time><p>重点是数据留存那段说明，措辞要再确认一下。</p></div>
+                </div>
+              </details>
+              <div class="detail-block">
+                <h3>标签</h3>
+                <div class="tag-row"><span class="tag">法务</span><span class="tag">隐私</span><span class="tag">上线</span></div>
+              </div>
+              <div class="actions">
+                <button class="btn" type="button">重新整理</button>
+                <button class="btn" type="button">朗读</button>
+                <button class="btn" type="button">导出 Markdown</button>
+              </div>
+            </article>
+
+            <!-- 笔记 4 -->
+            <article class="note-detail" data-detail="4" hidden>
+              <div class="detail-meta"><span class="type">灵感</span><span>2026-12-28 09:12</span><span>语音 1:05</span><span>来源：语音 + 打字</span></div>
+              <h2 class="detail-title">关于增长想法的碎碎念</h2>
+              <p class="detail-lead">优先做模板分享，成本低于投放；可以试试小红书长图，用真实笔记截图。</p>
+              <div class="detail-block">
+                <h3>整理正文</h3>
+                <div class="body-copy">
+                  <ul>
+                    <li>先把「模板分享」做起来，比投放便宜，也更容易被转发。</li>
+                    <li>小红书长图可以直接用真实笔记截图，不用额外设计。</li>
+                    <li>待验证：模板分享的转化路径，下周找两个种子用户试试。</li>
+                  </ul>
+                </div>
+              </div>
+              <details class="transcript">
+                <summary>原始转写 · 2 段 · ASR: SenseVoice-Small</summary>
+                <div class="transcript-body">
+                  <div class="seg"><time>0:00</time><p>就是增长这块，我觉得先别急着投放，先把模板分享做起来。</p></div>
+                  <div class="seg"><time>0:18</time><p>小红书长图的话，直接用真实笔记截图就行。</p></div>
+                </div>
+              </details>
+              <div class="detail-block">
+                <h3>标签</h3>
+                <div class="tag-row"><span class="tag">增长</span><span class="tag">分享</span></div>
+              </div>
+              <div class="actions">
+                <button class="btn" type="button">重新整理</button>
+                <button class="btn" type="button">朗读</button>
+                <button class="btn" type="button">导出 Markdown</button>
+              </div>
+            </article>
+
+            <!-- 笔记 5 -->
+            <article class="note-detail" data-detail="5" hidden>
+              <div class="detail-meta"><span class="type t-meet">会议</span><span>2026-12-26 16:40</span><span>语音 12:30</span><span>来源：录音</span></div>
+              <h2 class="detail-title">11 月发布复盘</h2>
+              <p class="detail-lead">文案排期容易拖，下次提前一天冻结；支付回调重试是上次留下的问题。</p>
+              <div class="detail-block">
+                <h3>整理正文</h3>
+                <div class="body-copy">
+                  <ul>
+                    <li>整体按时上线，但文案环节比计划多花了 2 天。</li>
+                    <li>改进项：下次发布提前一天冻结文案排期。</li>
+                    <li>遗留项：支付回调重试只测了成功路径，失败路径没覆盖，记入下次上线检查单。</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="detail-block">
+                <h3>抽取的待办 · 2</h3>
+                <ul class="todo-inline">
+                  <li><span>下次发布提前一天冻结文案排期</span></li>
+                  <li><span>把支付回调失败路径补进上线检查单</span></li>
+                </ul>
+              </div>
+              <details class="transcript">
+                <summary>原始转写 · 4 段 · ASR: SenseVoice-Small</summary>
+                <div class="transcript-body">
+                  <div class="seg"><time>0:00</time><p>那我们先过一下 11 月这次发布的复盘。</p></div>
+                  <div class="seg"><time>1:12</time><p>整体是按时上了，但文案这块比计划多拖了两天。</p></div>
+                  <div class="seg"><time>2:40</time><p>下次提前一天把文案排期冻结掉，不要临上线还在改。</p></div>
+                  <div class="seg"><time>4:05</time><p>还有一个遗留就是支付回调重试，上次只测了成功路径。</p></div>
+                </div>
+              </details>
+              <div class="detail-block">
+                <h3>标签与关联</h3>
+                <div class="tag-row"><span class="tag">复盘</span><span class="tag">上线</span><span class="tag">发布</span></div>
+                <div class="related-list">
+                  <button class="related-link" type="button" data-note="1">↗ 下周上线前的风险点 · 相似 0.82</button>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn" type="button">重新整理</button>
+                <button class="btn" type="button">朗读</button>
+                <button class="btn" type="button">导出 Markdown</button>
+              </div>
+            </article>
+
+            <!-- 笔记 6 -->
+            <article class="note-detail" data-detail="6" hidden>
+              <div class="detail-meta"><span class="type t-journal">日记</span><span>2026-12-14 22:05</span><span>语音 2:10</span><span>来源：语音</span></div>
+              <h2 class="detail-title">读书笔记：深度工作</h2>
+              <p class="detail-lead">把碎片想法集中到固定时段处理，比随时回复更省力。</p>
+              <div class="detail-block">
+                <h3>整理正文</h3>
+                <div class="body-copy">
+                  <ul>
+                    <li>随时响应消息会把注意力切成碎片，反而更累。</li>
+                    <li>可以试试每天固定两个时段集中处理收集来的想法。</li>
+                    <li>和「随手记」其实是互补的：收集要快，处理要集中。</li>
+                  </ul>
+                </div>
+              </div>
+              <details class="transcript">
+                <summary>原始转写 · 2 段 · ASR: SenseVoice-Small</summary>
+                <div class="transcript-body">
+                  <div class="seg"><time>0:00</time><p>晚上读了一会儿深度工作，有个点挺有感触的。</p></div>
+                  <div class="seg"><time>0:42</time><p>他说随时响应其实更累，不如固定时段集中处理。</p></div>
+                </div>
+              </details>
+              <div class="detail-block">
+                <h3>标签</h3>
+                <div class="tag-row"><span class="tag">阅读</span><span class="tag">专注</span></div>
+              </div>
+              <div class="actions">
+                <button class="btn" type="button">重新整理</button>
+                <button class="btn" type="button">朗读</button>
+                <button class="btn" type="button">导出 Markdown</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 待办 ==================== -->
+      <section class="view" id="view-todos" hidden aria-label="待办">
+        <div>
+          <h2 class="page-title">待办</h2>
+          <p class="page-sub">由笔记自动抽取，每一项都能回溯到来源笔记和原始录音位置。</p>
+        </div>
+
+        <div class="todo-groups">
+          <section class="panel todo-group">
+            <div class="panel-head"><h2>今天</h2><span class="count-note">1 项</span></div>
+            <ul class="todo-body-list">
+              <li class="todo-item">
+                <label style="display:flex;gap:9px;align-items:flex-start;width:100%;cursor:pointer;">
+                  <input type="checkbox">
+                  <span class="todo-box" aria-hidden="true"></span>
+                  <span class="todo-main">
+                    <span class="todo-text">验证支付回调重试逻辑</span>
+                    <span class="todo-src">来自「下周上线前的风险点」· 0:07<span class="due soon">今天</span></span>
+                  </span>
+                </label>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel todo-group">
+            <div class="panel-head"><h2>本周</h2><span class="count-note">1 项</span></div>
+            <ul class="todo-body-list">
+              <li class="todo-item">
+                <label style="display:flex;gap:9px;align-items:flex-start;width:100%;cursor:pointer;">
+                  <input type="checkbox">
+                  <span class="todo-box" aria-hidden="true"></span>
+                  <span class="todo-main">
+                    <span class="todo-text">周五前找产品确认灰度名单</span>
+                    <span class="todo-src">来自「下周上线前的风险点」· 0:19<span class="due">周五</span></span>
+                  </span>
+                </label>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel todo-group">
+            <div class="panel-head"><h2>已逾期</h2><span class="count-note">1 项</span></div>
+            <ul class="todo-body-list">
+              <li class="todo-item">
+                <label style="display:flex;gap:9px;align-items:flex-start;width:100%;cursor:pointer;">
+                  <input type="checkbox">
+                  <span class="todo-box" aria-hidden="true"></span>
+                  <span class="todo-main">
+                    <span class="todo-text">把隐私条款发给法务</span>
+                    <span class="todo-src">来自「和法务确认隐私条款」· 0:09<span class="due over">逾期 1 天</span></span>
+                  </span>
+                </label>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="panel" style="padding:12px 14px;">
+          <div class="agent-note" style="margin-top:0;">
+            <span class="who">ProactiveAgent</span>
+            <span>你上周在「11 月发布复盘」里也提过支付回调，这条待办已标记为重复跟进。需要我设置到期提醒吗？</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 问答 ==================== -->
+      <section class="view" id="view-ask" hidden aria-label="问答">
+        <div>
+          <h2 class="page-title">问你的第二大脑</h2>
+          <p class="page-sub">QueryAgent 调用搜索与读笔记工具，回答带引用，可跳回原音频时间点。</p>
+        </div>
+
+        <div class="ask-shell">
+          <div class="ask-thread" id="ask-thread">
+            <div class="bubble-user">我上周说过关于发布计划的想法？</div>
+            <div class="agent-turn">
+              <details class="trace" open>
+                <summary>Agent 调用 3 个工具 · 读取 3 条笔记</summary>
+                <ol>
+                  <li>search_notes(query="发布计划") → 命中 3 条</li>
+                  <li>read_note("下周上线前的风险点") · read_note("11 月发布复盘")</li>
+                  <li>summarize_notes(ids=[n_12, n_09]) → 输出带引用摘要</li>
+                </ol>
+              </details>
+              <div class="agent-answer">
+                <p>你上周关于发布计划主要提到三点：</p>
+                <ul>
+                  <li>支付回调重试逻辑上线前必须先在预发验证，是上次复盘遗留的问题。<span class="cite">[1] 0:07</span></li>
+                  <li>灰度名单还没定，需要周五前找产品确认。<span class="cite">[2] 0:19</span></li>
+                  <li>11 月复盘里的排期经验：文案排期容易拖，下次提前一天冻结。<span class="cite">[3] 复盘</span></li>
+                </ul>
+                <div class="answer-src">
+                  <button class="src-card" type="button" data-note="1">▸ 下周上线前的风险点 · 0:07</button>
+                  <button class="src-card" type="button" data-note="5">▸ 11 月发布复盘 · 16:40</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <form class="ask-form" id="ask-form">
+            <input type="text" id="ask-input" placeholder="问点关于你笔记的事，例如：我提过几次支付回调？" aria-label="输入问题">
+            <button class="btn btn-primary" type="submit">提问</button>
+          </form>
+          <p class="muted" style="font-size:11.5px;">静态演示：提交后展示一条示例回答；接入后端后由本地知识库实时检索。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 简报 ==================== -->
+      <section class="view" id="view-brief" hidden aria-label="简报">
+        <div>
+          <h2 class="page-title">简报</h2>
+          <p class="page-sub">ProactiveAgent 定时生成，TTS 播报。下次生成：明天 08:00。</p>
+        </div>
+
+        <div class="brief-grid">
+          <div class="col">
+            <section class="panel brief-panel" id="brief-audio">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <h2>今日简报 · 12 月 29 日</h2>
+                  <div class="brief-sub">TTS · 1 分 08 秒 · 生成于 08:00</div>
+                </div>
+                <div class="brief-sound" style="margin-top:0;flex:0 1 220px;">
+                  <button class="play-btn" type="button" aria-pressed="false" aria-label="播放今日简报">
+                    <span class="ico-play" aria-hidden="true"></span><span class="ico-pause" aria-hidden="true"></span>
+                  </button>
+                  <div class="wave" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  </div>
+                </div>
+              </div>
+              <div class="brief-sections">
+                <div><h3>昨日新增</h3><p>3 条笔记：2 条语音、1 条图片。图片笔记已 OCR，识别出 14 个白板节点。</p></div>
+                <div><h3>今日待办</h3><ul><li>验证支付回调重试逻辑（今天）</li><li>周五前找产品确认灰度名单（本周五）</li><li>把隐私条款发给法务（已逾期 1 天）</li></ul></div>
+                <div><h3>值得回看</h3><p>「上线前风险点」与「11 月发布复盘」都提到了支付回调——连续两周出现的主题，建议今天一并解决。</p></div>
+              </div>
+            </section>
+
+            <section class="panel brief-panel">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <h2>每周复盘 · 第 52 周草稿</h2>
+                  <div class="brief-sub">ComposerAgent 生成于周日 20:00 · 可编辑后导出</div>
+                </div>
+                <div class="actions" style="margin-top:0;">
+                  <button class="btn" type="button">导出为周报</button>
+                  <button class="btn" type="button">朗读</button>
+                </div>
+              </div>
+              <div class="brief-sections">
+                <div><h3>本周主题</h3><p>上线前准备是主线：支付回调、灰度名单、隐私条款三条线都集中在本周。另有 3 条未整理的想法已归入「灵感」。</p></div>
+                <div><h3>已完成 / 未完成</h3><ul><li>已完成 4 项待办，来自 3 条笔记</li><li>未完成 2 项：灰度名单、隐私条款</li></ul></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="panel">
+              <div class="panel-head"><h2>定时任务</h2></div>
+              <ul class="schedule-list">
+                <li><span>每日简报 · 08:00</span><span class="mono">下次 明天</span></li>
+                <li><span>每周复盘 · 周日 20:00</span><span class="mono">下次 1 月 4 日</span></li>
+                <li><span>遗漏提醒 · 每天 09:00</span><span class="mono">检查逾期与重复想法</span></li>
+                <li><span>偶遇回顾 · 每天 21:00</span><span class="mono">随机推送一条旧笔记</span></li>
+              </ul>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h2>值得回看</h2></div>
+              <div style="padding:12px 14px;">
+                <div class="kicker">2025-12-29 · 去年今天</div>
+                <div style="font-family:var(--font-display);font-size:14px;font-weight:600;margin-top:3px;">第一次做年度复盘</div>
+                <p style="font-size:12.5px;color:var(--ink-2);margin-top:3px;">「今年最大的收获是把想法及时记下来，不然过两周就忘了。」</p>
+                <div style="margin-top:8px;"><button class="btn" type="button">朗读这条</button></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 模型与设置 ==================== -->
+      <section class="view" id="view-models" hidden aria-label="模型与设置">
+        <div>
+          <h2 class="page-title">模型与设置</h2>
+          <p class="page-sub">本地优先、BYOK；ASR / LLM / TTS / 向量分别可选本地运行或云端 API。</p>
+        </div>
+
+        <div class="settings-grid">
+          <section class="panel">
+            <div class="panel-head"><h2>运行模式</h2><span class="count-note">当前：混合</span></div>
+            <div class="model-rows">
+              <div class="model-row">
+                <div class="model-info">
+                  <div class="model-name">运行模式</div>
+                  <div class="model-desc">预设会一次性切换下面所有能力；也可以逐项改。</div>
+                </div>
+                <div class="seg" role="group" aria-label="运行模式">
+                  <button type="button" data-kind="local" aria-pressed="false">全本地</button>
+                  <button type="button" data-kind="mixed" aria-pressed="true">混合</button>
+                  <button type="button" data-kind="cloud" aria-pressed="false">全云</button>
+                </div>
+              </div>
+
+              <div class="model-row">
+                <div class="model-info">
+                  <div class="model-name">ASR 语音识别 <span class="model-state">本地</span></div>
+                  <div class="model-desc">SenseVoice-Small（ONNX，CPU）· 中文 / 中英混说 · 支持自定义热词表；备选 faster-whisper int8。</div>
+                </div>
+                <div class="seg" role="group" aria-label="ASR 运行位置">
+                  <button type="button" data-kind="local" aria-pressed="true">本地</button>
+                  <button type="button" data-kind="cloud" aria-pressed="false">云端 API</button>
+                </div>
+              </div>
+
+              <div class="model-row">
+                <div class="model-info">
+                  <div class="model-name">LLM 整理与问答 <span class="model-state cloud">云端</span></div>
+                  <div class="model-desc">OpenAI 兼容接口（DeepSeek / 豆包 / 通义，BYOK）。本地备选 Qwen3-4B-Instruct Q4_K_M（Ollama / llama.cpp，纯 CPU 可用，整理约 20–60 秒）。</div>
+                </div>
+                <div class="seg" role="group" aria-label="LLM 运行位置">
+                  <button type="button" data-kind="local" aria-pressed="false">本地</button>
+                  <button type="button" data-kind="cloud" aria-pressed="true">云端 API</button>
+                </div>
+              </div>
+
+              <div class="model-row">
+                <div class="model-info">
+                  <div class="model-name">TTS 语音合成 <span class="model-state">本地</span></div>
+                  <div class="model-desc">Kokoro-82M（ONNX，CPU 近实时）或 sherpa-onnx 中文 VITS / Matcha；高质量可选 CosyVoice（需 GPU）。</div>
+                </div>
+                <div class="seg" role="group" aria-label="TTS 运行位置">
+                  <button type="button" data-kind="local" aria-pressed="true">本地</button>
+                  <button type="button" data-kind="cloud" aria-pressed="false">云端 API</button>
+                </div>
+              </div>
+
+              <div class="model-row">
+                <div class="model-info">
+                  <div class="model-name">Embedding 向量 <span class="model-state">本地</span></div>
+                  <div class="model-desc">bge-small-zh-v1.5（ONNX）· 用于语义检索与相关笔记推荐。</div>
+                </div>
+                <div class="seg" role="group" aria-label="Embedding 运行位置">
+                  <button type="button" data-kind="local" aria-pressed="true">本地</button>
+                  <button type="button" data-kind="cloud" aria-pressed="false">云端 API</button>
+                </div>
+              </div>
+
+              <div class="model-row">
+                <div class="model-info">
+                  <div class="model-name">图片理解 <span class="model-state">本地</span></div>
+                  <div class="model-desc">RapidOCR（CPU）抽文字；需要理解画面时走云端视觉模型或本地 VLM（可选，需 GPU）。</div>
+                </div>
+                <div class="seg" role="group" aria-label="图片理解运行位置">
+                  <button type="button" data-kind="local" aria-pressed="true">本地 OCR</button>
+                  <button type="button" data-kind="cloud" aria-pressed="false">云端视觉</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="col">
+            <section class="panel">
+              <div class="panel-head"><h2>数据与备份</h2></div>
+              <ul class="set-list">
+                <li><span class="k">存储位置</span><span class="v">~/shiyu/ · SQLite + Markdown + 音频</span></li>
+                <li><span class="k">导出</span><span class="v">Markdown 写入 Obsidian vault</span></li>
+                <li><span class="k">自动备份</span><span class="v">每天 03:00 → WebDAV</span></li>
+                <li><span class="k">音频保留</span><span class="v">保留 90 天，之后仅留转写</span></li>
+              </ul>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h2>云 API 用量</h2><span class="count-note">本月</span></div>
+              <div class="usage">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                  <span class="mono" style="font-size:16px;">¥12.40</span>
+                  <span class="mono muted" style="font-size:10.5px;">预算 ¥100</span>
+                </div>
+                <div class="usage-bar" aria-hidden="true"><i></i></div>
+                <p class="usage-note">按调用次数与 token 统计；超过预算自动停止云端调用并回退到本地模型。</p>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h2>热词词典</h2></div>
+              <div style="padding:11px 14px;display:flex;gap:5px;flex-wrap:wrap;">
+                <span class="tag">拾语</span><span class="tag">支付回调</span><span class="tag">灰度名单</span><span class="tag">法务</span><span class="tag">白板</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 产品全景 ==================== -->
+      <section class="view" id="view-about" hidden aria-label="产品全景">
+        <div>
+          <h2 class="page-title">一个装在自己电脑里的语音第二大脑</h2>
+          <p class="page-sub">阶段一：Web 端闭环。自托管、中文优先、全链路模型可插拔。</p>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head"><h2>五类 Agent 各管一段</h2><span class="count-note">PydanticAI</span></div>
+          <div style="padding:12px 14px;">
+            <div class="about-grid">
+              <div class="agent-card panel">
+                <h3>CaptureAgent <span class="agent-role">理解</span></h3>
+                <p>每条笔记入库时的第一道处理。</p>
+                <ul><li>意图拆分：一段话拆成想法 / 待办 / 事件</li><li>结构化：标题、摘要、正文、标签</li><li>澄清追问，自动关联旧笔记</li></ul>
+              </div>
+              <div class="agent-card panel">
+                <h3>QueryAgent <span class="agent-role">检索</span></h3>
+                <p>用自然语言问自己的笔记库。</p>
+                <ul><li>多步工具调用：搜索 → 读笔记 → 汇总</li><li>全文 + 向量混合检索</li><li>回答带引用，跳到原音频时间点</li></ul>
+              </div>
+              <div class="agent-card panel">
+                <h3>LibrarianAgent <span class="agent-role">管家</span></h3>
+                <p>定时在后台维护知识结构。</p>
+                <ul><li>自动主题页、双链、去重合并</li><li>矛盾与过时信息检测</li><li>记住你的格式与称呼偏好</li></ul>
+              </div>
+              <div class="agent-card panel">
+                <h3>ComposerAgent <span class="agent-role">产出</span></h3>
+                <p>把零散笔记变成能交出去的文本。</p>
+                <ul><li>周报、文章初稿、邮件、会议纪要</li><li>先检索相关笔记再起草</li><li>可朗读、可导出 Markdown</li></ul>
+              </div>
+              <div class="agent-card panel">
+                <h3>ProactiveAgent <span class="agent-role">主动</span></h3>
+                <p>不等你打开，也会按时推送。</p>
+                <ul><li>每日晨报 / 每周复盘（TTS 播报）</li><li>遗漏待办、重复提到的想法</li><li>偶遇回顾：去年今天的笔记</li></ul>
+              </div>
+              <div class="agent-card panel">
+                <h3>Human-in-the-loop <span class="agent-role">守门</span></h3>
+                <p>所有写操作都留退路。</p>
+                <ul><li>合并、改笔记、建待办走审批</li><li>一键撤销与 Agent 运行日志</li><li>原文永久保留，可对照防幻觉</li></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>路线图</h2><span class="count-note">v0.1 → v0.3</span></div>
+          <div style="padding:12px 14px;">
+            <div class="roadmap">
+              <div class="road-col panel">
+                <h3>v0.1 · 闭环</h3>
+                <ul><li>Web 端录音 / 打字 / 图片上传</li><li>ASR → LLM 整理 → 笔记卡片</li><li>笔记库、详情对照、音频回放</li><li>FTS5 全文搜索、Markdown 导出</li><li>单条朗读、每日简报、模型配置</li></ul>
+              </div>
+              <div class="road-col panel">
+                <h3>v0.2 · 智能</h3>
+                <ul><li>QueryAgent：语义问答 + 工具调用</li><li>LibrarianAgent：关联 / 去重 / 主题页</li><li>待办提醒、周报草稿</li><li>遗漏提醒与偶遇回顾</li><li>自定义热词词典</li></ul>
+              </div>
+              <div class="road-col panel">
+                <h3>v0.3 · 扩展</h3>
+                <ul><li>ComposerAgent：一键改写产出</li><li>MCP Server / Client 与外部工具</li><li>语音指令与偏好记忆</li><li>版本历史、主题合集</li><li>多语言翻译与说话人分离</li></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>技术选型与边界</h2></div>
+          <div style="padding:12px 14px;">
+            <div class="tech-line">
+              <span class="tag">PydanticAI</span><span class="tag">FastAPI</span><span class="tag">SQLite FTS5</span><span class="tag">sqlite-vec</span><span class="tag">React + Vite</span><span class="tag">ONNX / ggml</span><span class="tag">SenseVoice-Small</span><span class="tag">Qwen3-4B Q4</span><span class="tag">Kokoro-82M</span><span class="tag">RapidOCR</span><span class="tag">MCP</span><span class="tag">Logfire</span>
+            </div>
+            <p class="about-foot" style="margin-top:10px;">明确不做：手机端 / PWA（阶段一之后）、多用户账号、原生 App、实时语音对话、通用待办与日历。先把「说 → 记 → 找 → 回顾」这一条在 Web 端做顺。</p>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var titles = {
+    home: '工作台', notes: '笔记库', todos: '待办', ask: '问答',
+    brief: '简报', models: '模型与设置', about: '产品全景'
+  };
+  var currentView = 'home';
+  var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+  var navItems = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+  var topTitle = document.getElementById('top-title');
+
+  function showView(name) {
+    views.forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
+    navItems.forEach(function (b) {
+      var on = b.dataset.view === name;
+      b.classList.toggle('is-active', on);
+    });
+    if (topTitle) topTitle.textContent = titles[name] || '拾语';
+    currentView = name;
+    window.scrollTo(0, 0);
+  }
+
+  navItems.forEach(function (b) {
+    b.addEventListener('click', function () { showView(b.dataset.view); });
+  });
+
+  document.querySelectorAll('[data-view]').forEach(function (el) {
+    if (el.classList.contains('nav-item')) return;
+    el.addEventListener('click', function () { showView(el.dataset.view); });
+  });
+
+  function selectNote(id) {
+    document.querySelectorAll('.index-row').forEach(function (row) {
+      row.classList.toggle('is-active', row.dataset.note === String(id));
+    });
+    document.querySelectorAll('.note-detail').forEach(function (d) {
+      d.hidden = d.dataset.detail !== String(id);
+    });
+  }
+
+  function openNote(id) {
+    selectNote(id);
+    showView('notes');
+  }
+
+  document.querySelectorAll('[data-note]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var id = el.dataset.note;
+      if (el.classList.contains('index-row')) selectNote(id);
+      else openNote(id);
+    });
+  });
+
+  document.querySelectorAll('[data-open]').forEach(function (el) {
+    el.addEventListener('click', function () { openNote(el.dataset.open); });
+  });
+
+  // 笔记索引搜索（简单过滤）
+  var search = document.getElementById('note-search');
+  if (search) {
+    search.addEventListener('input', function () {
+      var q = search.value.trim().toLowerCase();
+      document.querySelectorAll('#index-rows .index-row').forEach(function (row) {
+        row.hidden = q !== '' && row.textContent.toLowerCase().indexOf(q) === -1;
+      });
+    });
+  }
+
+  // 类型筛选（纯视觉）
+  document.querySelectorAll('.filters .filter').forEach(function (f) {
+    f.addEventListener('click', function () {
+      f.parentElement.querySelectorAll('.filter').forEach(function (x) { x.classList.toggle('is-active', x === f); });
+    });
+  });
+
+  // 播放按钮（纯视觉演示）
+  document.querySelectorAll('.play-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', String(!on));
+      var host = btn.closest('.audio-bar, .brief-sound, .brief-panel');
+      if (host) host.classList.toggle('is-playing', !on);
+    });
+  });
+
+  // 模型 / 模式切换（纯视觉演示）
+  document.querySelectorAll('.seg').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
+      var row = seg.closest('.model-row');
+      if (!row) return;
+      var state = row.querySelector('.model-state');
+      if (state) {
+        var kind = btn.dataset.kind;
+        state.textContent = kind === 'cloud' ? '云端' : kind === 'local' ? '本地' : '混合';
+        state.classList.toggle('cloud', kind === 'cloud');
+      }
+    });
+  });
+
+  // 问答示例：提交后追加一条示例回复
+  var form = document.getElementById('ask-form');
+  var input = document.getElementById('ask-input');
+  var thread = document.getElementById('ask-thread');
+  if (form && input && thread) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = input.value.trim();
+      if (!q) return;
+      var u = document.createElement('div');
+      u.className = 'bubble-user';
+      u.textContent = q;
+      thread.appendChild(u);
+
+      var turn = document.createElement('div');
+      turn.className = 'agent-turn';
+      var trace = document.createElement('details');
+      trace.className = 'trace';
+      var sum = document.createElement('summary');
+      sum.textContent = 'Agent 调用 2 个工具 · 示例响应';
+      trace.appendChild(sum);
+      var ol = document.createElement('ol');
+      var li1 = document.createElement('li');
+      li1.textContent = 'search_notes(query="' + q.replace(/"/g, '') + '") → 命中 2 条（示例）';
+      var li2 = document.createElement('li');
+      li2.textContent = 'summarize_notes(...) → 生成带引用回答';
+      ol.appendChild(li1); ol.appendChild(li2);
+      trace.appendChild(ol);
+
+      var ans = document.createElement('div');
+      ans.className = 'agent-answer';
+      var p = document.createElement('p');
+      p.textContent = '静态演示页面：接入后端后，这里会由 QueryAgent 检索你的本地笔记并给出带引用的回答。';
+      ans.appendChild(p);
+
+      turn.appendChild(trace);
+      turn.appendChild(ans);
+      thread.appendChild(turn);
+      input.value = '';
+      u.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+})();
+</script>
